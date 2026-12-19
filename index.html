@@ -521,7 +521,7 @@ function gen(){
   const users=[{id:'admin',name:'Ban điều hành',email:'bandieuhanh@example.org',login:'bandieuhanh',title:'Giám đốc Quỹ',phone:'',role:'Ban điều hành',status:'Hoạt động',last:'2026-12-19',groups:'all',kids:'all'},{id:'U-KT',name:'Phạm Thu Hằng',email:'ketoan.quy@example.org',login:'ketoan.quy',title:'Kế toán Quỹ',phone:'0900 111 222',role:'Kế toán quỹ',status:'Hoạt động',last:'2026-12-18',groups:'all',kids:'all'}]
     .concat(members.map(m=>({id:m.id,name:m.name,email:'tx.'+m.id.toLowerCase()+'@example.org',login:'tx.'+m.id.toLowerCase(),title:m.role==='Trưởng nhóm'?'Trưởng nhóm tình nguyện viên':'Tình nguyện viên',phone:m.phone,role:m.role,status:r()<.95?'Hoạt động':'Tạm khoá',last:'2026-12-'+String(1+Math.floor(r()*18)).padStart(2,'0'),groups:[m.group],kids:m.role==='Trưởng nhóm'?'all':'assigned'})))
     .concat([{id:'U-NTT',name:'Công ty CP Minh Phát',email:'ntt.minhphat@example.org',login:'ntt.minhphat',title:'Nhà tài trợ',phone:'',role:'Nhà tài trợ',status:'Hoạt động',last:'2026-11-30',sponsor:'S1',groups:'all',kids:'sponsor'}]);
-  return {v:4,groups,members,students,sponsors,props,cats,users,notices:[{id:'TB-mau1',title:'Chuẩn bị trao học bổng Quý II',body:'Các trưởng nhóm rà soát danh sách, hoàn thành trao và ghi nhận trên app trước ngày 31/12/2026.',to:'all',aud:'all',at:'2026-12-15 09:00:00',by:'Ban điều hành'}],perm:JSON.parse(JSON.stringify(PM0)),settings:{...SET0}};
+  return {v:4,groups,members,students,sponsors,props,cats,users,notices:[{id:'TB-mau1',title:'Chuẩn bị trao học bổng Quý II',body:'Các trưởng nhóm rà soát danh sách, hoàn thành trao và ghi nhận trên app trước ngày 31/12/2026.',to:'all',aud:'all',at:'2026-12-15 09:00:00',by:'Ban điều hành'}],greps:groups.slice(0,5).map((g,i)=>({id:'BN-'+g.id+'-2026-10',group:g.id,q:'2026-10',act:'Nhóm tổ chức trao học bổng Quý II tại trường và thăm nhà các cháu mới vào danh sách.',kids:'Đa số các cháu đi học đều, giữ vững học lực. Một số cháu ở xa trường cần được động viên thêm.',hard:i%2?'Đường vào bản khó đi khi trời mưa.':'',prop:'',nums:(a=>({kids:a.length,full:a.filter(s=>sum(s.pay.filter(p=>p.r==='Q2'),p=>p.a)>=s.level/4).length,paid:sum(a,s=>sum(s.pay.filter(p=>p.r==='Q2'),p=>p.a))}))(students.filter(s=>s.group===g.id&&s.st==='Đang hỗ trợ')),by:(members.find(m=>m.id===g.leader)||{name:'Trưởng nhóm'}).name,at:'2026-12-'+(12+i)+' 09:00:00'})),perm:JSON.parse(JSON.stringify(PM0)),settings:{...SET0}};
 }
 function mkEval(s,cycle,o){const gp=basisGpa(s,cycle);const ev={...o,gpa:gp.v,basis:gp.t};ev.score=scoreOf(ev);ev.amt=ev.amt||levelFor(cycle==='2027-2028'?s.grade+1:s.grade);return ev}
 function basisGpa(s,cycle){if(cycle==='2026-2027')return{v:s.gpa['2025-2026']??null,t:'ĐTB năm học 2025–2026'};const r=s.rep[PERIOD];if(r)return{v:r.gpa,t:'ĐTB HK1 2026–2027 (tạm tính)'};return{v:s.gpa['2025-2026']??null,t:'ĐTB năm học 2025–2026 (chưa có HK1)'}}
@@ -550,7 +550,7 @@ async function apiCall(fn,a){for(let n=0;;n++){let j=null;const c=new AbortContr
 const rpc=(fn,...a)=>!GASRUN?apiCall(fn,a):new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a));
 const errMsg=e=>String(e&&e.message||e||'').replace(/^(Error|Exception|ScriptError):\s*/,'');
 const isSess=e=>errMsg(e).includes('SESSION');
-const ENT_A=['groups','members','students','sponsors','props','users','notices'],ENT_O=['cats','perm','settings'];
+const ENT_A=['groups','members','students','sponsors','props','users','notices','greps'],ENT_O=['cats','perm','settings'];
 function entities(db){const m={};ENT_A.forEach(k=>(db[k]||[]).forEach(o=>{m[k+'|'+o.id]=JSON.stringify(o)}));
   Object.keys(db.cats||{}).forEach(c=>(db.cats[c]||[]).forEach((o,i)=>{m['cat_'+c+'|'+(o.code||('#'+i))]=JSON.stringify(o)}));
   ['settings','perm'].forEach(k=>Object.keys(db[k]||{}).forEach(x=>{m[k+'|'+x]=JSON.stringify({v:db[k][x]})}));return m}
@@ -669,7 +669,7 @@ const NAV=[
  {t:'Học tập',i:'book',c:[['bao-cao','Báo cáo học kỳ','book'],['danh-gia','Đánh giá gia hạn','star']]},
  {t:'Học bổng',i:'gift',c:[['dot-trao','Các đợt trao','gift'],['phieu-chi','Phiếu chi','coin']]},
  {t:'Tờ trình',i:'doc',c:[['to-trinh','Tờ trình gia hạn (BM03)','doc'],['don-de-nghi','Đơn đề nghị hỗ trợ (BM04)','kid']]},
- {t:'Nhóm',i:'users',c:[['nhom','Các nhóm','map'],['thanh-vien','Thành viên','users']]},
+ {t:'Nhóm',i:'users',c:[['nhom','Các nhóm','map'],['thanh-vien','Thành viên','users'],['bao-cao-nhom','Báo cáo quý','book']]},
  {t:'Nguồn quỹ',i:'heart',c:[['nha-tai-tro','Nhà tài trợ','heart']]},
  {t:'Danh mục',i:'list',c:[['dm-khu-vuc','Khu vực / nhóm','map'],['dm-truong','Trường học','school'],['dm-ngan-hang','Ngân hàng','bank'],['dm-hoan-canh','Diện hoàn cảnh','heart'],['dm-muc-hb','Mức học bổng','gift']]},
  {t:'Người dùng',i:'shield',admin:1,c:[['nguoi-dung','Người dùng','users'],['phan-quyen','Vai trò & phân quyền','shield']]},
@@ -1172,7 +1172,8 @@ let RF=null;const RF_MAX=10*1024*1024,RF_N=20,RF_EXT=/\.(jpe?g|png|webp|gif|heic
 const isImg=f=>/^image\//.test(f.type||f.mime||'')||/\.(jpe?g|png|webp|gif|heic|heif|bmp)$/i.test(f.name);
 const extOf=n=>(String(n).match(/\.([a-z0-9]+)$/i)||['','FILE'])[1].toUpperCase();
 const sizeTxt=n=>n>=1048576?(n/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round((n||0)/1024))+' KB';
-function keepDraft(){if(RF&&MODAL&&MODAL.t==='report'&&MODAL.id===RF.sid&&$('#r-gpa')){RF.keep=true;RF.d={gpa:$('#r-gpa').value,cond:$('#r-cond').value,ach:$('#r-ach').value,date:$('#r-date').value,note:$('#r-note').value,en:$('#r-en').value}}}
+function keepDraft(){if(RF&&MODAL&&MODAL.t==='report'&&MODAL.id===RF.sid&&$('#r-gpa')){RF.keep=true;RF.d={gpa:$('#r-gpa').value,cond:$('#r-cond').value,ach:$('#r-ach').value,date:$('#r-date').value,note:$('#r-note').value,en:$('#r-en').value}}
+  if(RF&&MODAL&&MODAL.t==='grep'&&MODAL.id===RF.sid&&$('#g-act')){RF.keep=true;RF.d={};GRF.forEach(([k])=>RF.d[k]=$('#g-'+k).value)}}
 function rfList(){const l=RF.items;return l.length?`<ul class="rfs">${l.map((x,i)=>{const f=x.file||x.meta,nm=esc(f.name);return `<li><div class="rft">${x.url?`<img src="${x.url}" alt="">`:isImg(f)?ic('image'):esc(extOf(f.name).slice(0,4))}</div><div class="rfn">${x.meta&&x.meta.fid?`<button type="button" class="linkb" data-act="fopen" data-f="${esc(x.meta.fid)}">${nm}</button>`:nm}<small class="${x.err?'bad':''}">${x.err?esc(x.err):sizeTxt(f.size)+(x.meta?' · đã lưu':' · sẽ tải lên khi bấm Lưu')}</small></div><button type="button" class="ibtn" data-act="rfDel" data-i="${i}" aria-label="Bỏ file ${nm}">${ic('x')}</button></li>`}).join('')}</ul>`:'<p class="note" style="margin:0">Chưa có file nào.</p>'}
 function rfDraw(){const b=$('#rfBox');if(b)b.innerHTML=rfList()}
 function rfAdd(files){const bad=[];for(const f of files){if(!isImg(f)&&!RF_EXT.test(f.name)){bad.push(f.name+': loại file không hỗ trợ');continue}if(f.size>RF_MAX){bad.push(f.name+': '+sizeTxt(f.size)+', vượt quá 10 MB');continue}if(!f.size){bad.push(f.name+': file rỗng');continue}
@@ -1184,19 +1185,23 @@ const b64Of=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(St
 async function rfPack(f){if(isImg(f)&&f.size>1.2e6&&!/gif/i.test(f.type)){const u=URL.createObjectURL(f);try{const i=new Image();i.src=u;await i.decode();const k=Math.min(1,2400/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);
     const o=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));if(o&&o.size<f.size)return{name:f.name.replace(/\.[^.]+$/,'')+'.jpg',mime:'image/jpeg',b64:await b64Of(o)}}catch(e){}finally{URL.revokeObjectURL(u)}}
   return{name:f.name,mime:f.type||'application/octet-stream',b64:await b64Of(f)}}
-async function saveReport(form,sid){const rf=RF,v=i=>$(i).value.trim(),val={gpa:+v('#r-gpa'),cond:v('#r-cond'),ach:v('#r-ach'),note:v('#r-note'),date:v('#r-date')},en=+v('#r-en'),btn=form.querySelector('[type=submit]'),todo=rf.items.filter(x=>!x.meta);
-  if(rf.busy)return;
-  if(todo.length&&GAS){const open=()=>RF===rf&&MODAL&&MODAL.t==='report'&&MODAL.id===sid,s=S(sid);let done=0,sess=false;rf.busy=true;form.inert=true;const tell=()=>{btn.textContent='Đang tải file '+Math.min(done+1,todo.length)+'/'+todo.length+'…'};tell();
-    const one=async x=>{if(!open()||sess)return;try{const p=await rfPack(x.file),img=/^image\//.test(p.mime),who=s.code+' – '+s.name,kyt='Báo cáo '+PERIOD;const r=await rpc('uploadFile',TOKEN,{kind:img?'img':'tt',studentId:sid,path:img?[who,kyt]:['Hồ sơ các cháu',who,kyt],...p});x.meta={name:r.name,size:r.size,date:TODAY,fid:r.fid,mime:r.mime};x.err=''}catch(e){if(isSess(e))sess=true;x.err='Tải lên lỗi: '+(isSess(e)?'phiên đăng nhập đã hết':errMsg(e))}done++;if(open())tell()};
+/* Tải các file mới của form lên Drive. Trả về danh sách file để lưu, hoặc null nếu chưa xong. reqOf(làẢnh) → nhóm/cháu và thư mục đích. */
+async function rfSend(form,t,id,label,reqOf){const rf=RF,btn=form.querySelector('[type=submit]'),todo=rf.items.filter(x=>!x.meta);
+  if(rf.busy)return null;
+  if(todo.length&&GAS){const open=()=>RF===rf&&MODAL&&MODAL.t===t&&MODAL.id===id;let done=0,sess=false;rf.busy=true;form.inert=true;const tell=()=>{btn.textContent='Đang tải file '+Math.min(done+1,todo.length)+'/'+todo.length+'…'};tell();
+    const one=async x=>{if(!open()||sess)return;try{const p=await rfPack(x.file),img=/^image\//.test(p.mime);const r=await rpc('uploadFile',TOKEN,{kind:img?'img':'tt',...reqOf(img),...p});x.meta={name:r.name,size:r.size,date:TODAY,fid:r.fid,mime:r.mime};x.err=''}catch(e){if(isSess(e))sess=true;x.err='Tải lên lỗi: '+(isSess(e)?'phiên đăng nhập đã hết':errMsg(e))}done++;if(open())tell()};
     /* file đầu của mỗi loại tải trước để thư mục trên Drive chỉ được tạo một lần */
     const q=todo.slice(),first=[q.find(x=>isImg(x.file)),q.find(x=>!isImg(x.file))].filter(Boolean);for(const x of first){q.splice(q.indexOf(x),1);await one(x)}
     await Promise.all([0,1,2].map(async()=>{while(q.length)await one(q.shift())}));
-    rf.busy=false;if(!open()){toast('Đã dừng, báo cáo chưa được lưu');return}
-    form.inert=false;btn.textContent='Lưu báo cáo';rfDraw();const n=todo.filter(x=>!x.meta).length;
-    if(n){$('#rfErr').textContent=`Còn ${n} file chưa tải lên được nên báo cáo chưa lưu. Bấm Lưu báo cáo để thử lại, hoặc bỏ file đó.`;if(sess){keepDraft();showLogin('Phiên đăng nhập đã hết. Đăng nhập lại để lưu tiếp báo cáo.','login')}return}}
-  const s=S(sid);if(!s)return;const files=rf.items.map(x=>x.meta||{name:x.file.name,size:x.file.size,date:TODAY,mime:x.file.type});
+    rf.busy=false;if(!open()){toast('Đã dừng, báo cáo chưa được lưu');return null}
+    form.inert=false;btn.textContent=label;rfDraw();const n=todo.filter(x=>!x.meta).length;
+    if(n){$('#rfErr').textContent=`Còn ${n} file chưa tải lên được nên báo cáo chưa lưu. Bấm ${label} để thử lại, hoặc bỏ file đó.`;if(sess){keepDraft();showLogin('Phiên đăng nhập đã hết. Đăng nhập lại để lưu tiếp báo cáo.','login')}return null}}
+  return rf.items.map(x=>x.meta||{name:x.file.name,size:x.file.size,date:TODAY,mime:x.file.type})}
+function rfEnd(){RF.items.forEach(x=>x.url&&URL.revokeObjectURL(x.url));RF=null}
+async function saveReport(form,sid){const v=i=>$(i).value.trim(),val={gpa:+v('#r-gpa'),cond:v('#r-cond'),ach:v('#r-ach'),note:v('#r-note'),date:v('#r-date')},en=+v('#r-en'),s0=S(sid),who=s0.code+' – '+s0.name,kyt='Báo cáo '+PERIOD;
+  const files=await rfSend(form,'report',sid,'Lưu báo cáo',img=>({studentId:sid,path:img?[who,kyt]:['Hồ sơ các cháu',who,kyt]})),s=S(sid);if(!files||!s)return;
   s.rep[PERIOD]={...val,by:ROLE==='admin'?s.member:ROLE};if(files.length)s.rep[PERIOD].files=files;s.energy=en;if(val.ach)s.ach=val.ach;
-  rf.items.forEach(x=>x.url&&URL.revokeObjectURL(x.url));RF=null;closeModal();commit('Đã lưu báo cáo học tập'+(files.length?' kèm '+files.length+' file':''))}
+  rfEnd();closeModal();commit('Đã lưu báo cáo học tập'+(files.length?' kèm '+files.length+' file':''))}
 const repFiles=s=>(s.rep[PERIOD]||{}).files||[];
 function reportForm(s){const p0=s.rep[PERIOD]||{};if(RF&&RF.sid===s.id&&RF.keep)RF.keep=false;else{if(RF)RF.items.forEach(x=>x.url&&URL.revokeObjectURL(x.url));RF={sid:s.id,items:(p0.files||[]).map(m=>({meta:m})),d:null}}
  const p=RF.d||p0,en=RF.d?RF.d.en:s.energy;return `<button class="ibtn x" data-act="close" aria-label="Đóng">${ic('x')}</button><h2>Báo cáo học tập ${PERIOD.replace('-','–')}</h2><p class="note">${esc(s.code)} · ${esc(s.name)} · ${gradeTxt(s.grade)}, ${esc(s.school)}</p>
@@ -1335,12 +1340,12 @@ function autoList(today, days) {
     { id: 'TB-HB-' + tag, auto: 'pay', due: start, end: nextEnd, to: 'all', aud: 'lead', by: 'Nhắc tự động', title: 'Chuẩn bị trao học bổng ' + nq + ' (bắt đầu ' + vn(start) + ')',
       body: nq + ' (tháng ' + sm + '–' + (sm + 2) + '/' + sy + ') là quý tiếp theo phải trao học bổng. Các nhóm rà soát danh sách cháu, người nhận và tài khoản, lên lịch trao và ghi nhận trên app. Hạn trao xong: ' + vn(nextEnd) + '.' },
     { id: 'TB-BC-' + tag, auto: 'rep', due: end, to: 'all', aud: 'lead', by: 'Nhắc tự động', title: 'Nộp báo cáo nhóm ' + cq + ' (hạn ' + vn(end) + ')',
-      body: 'Mỗi nhóm báo cáo 1 lần mỗi quý. Báo cáo ' + cq + ' (tháng ' + cm + '–' + (cm + 2) + '/' + (sm === 1 ? sy - 1 : sy) + ') theo mẫu BM07: hoạt động của nhóm, số cháu đã nhận học bổng, tình hình học tập và đời sống của các cháu. Hạn gửi Ban điều hành: ' + vn(end) + '.' }];
+      body: 'Mỗi nhóm báo cáo 1 lần mỗi quý. Báo cáo ' + cq + ' (tháng ' + cm + '–' + (cm + 2) + '/' + (sm === 1 ? sy - 1 : sy) + ') nộp trên app ở mục Báo cáo quý, theo mẫu BM07: hoạt động của nhóm, số cháu đã nhận học bổng, tình hình học tập và đời sống của các cháu. Hạn gửi Ban điều hành: ' + vn(end) + '.' }];
 }
 /* bản xem thử: tự tạo tại chỗ; bản thật do máy chủ tạo */
 function autoLocal(){const t=DB.settings;if(GAS||t.autoNotice===false)return;t.autoDone=t.autoDone||[];autoList(TODAY,+t.autoDays||15).filter(n=>!t.autoDone.includes(n.id)).forEach(n=>{DB.notices.push({...n,at:nowTxt()});t.autoDone.push(n.id)})}
 /* số liệu tính theo phạm vi người xem, luôn mới */
-function autoInfo(n){if(!n.auto)return '';const d=daysTo(n.due),act=vis().filter(active);if(n.auto==='rep')return d<0?'Đã hết hạn nộp':leftTxt(d);
+function autoInfo(n){if(!n.auto)return '';const d=daysTo(n.due),act=vis().filter(active);if(n.auto==='rep'){const x=repQuarters(TODAY).find(y=>y.end===n.due),all=grGroups(),m=x?grMiss(x.q).length:0;return all.length&&!m?(all.length>1?'Tất cả các nhóm đã nộp':'Nhóm đã nộp báo cáo'):leftTxt(d)+(all.length>1?` · ${all.length-m}/${all.length} nhóm đã nộp`:' · nhóm chưa nộp')}
   const q=QS.find(x=>x.due===n.end),un=q?act.filter(s=>paidR(s,q.id)<s.level/4):[];return (d>0?'Còn '+d+' ngày đến quý mới':'Đang trong kỳ trao')+(q?un.length?` · ${un.length} cháu cần trao, tổng ${money(sum(un,s=>s.level/4-paidR(s,q.id)))}`:' · đã trao đủ':'')}
 const daysTo=d=>Math.round((Date.parse(d+'T00:00:00Z')-Date.parse(TODAY+'T00:00:00Z'))/864e5);
 const nowTxt=()=>{const d=new Date(),p=x=>String(x).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())};
@@ -1349,17 +1354,18 @@ function dueItems(){if(curRole()==='Nhà tài trợ')return [];const by={},out=[
   visGroups().forEach(g=>{const act=by[g.id]||[];
     QS.forEach(q=>{const d=daysTo(q.due);if(d>N)return;const un=act.filter(s=>paidR(s,q.id)<s.level/4);if(un.length)out.push({t:'pay',g,q,d,n:un.length,a:sum(un,s=>s.level/4-paidR(s,q.id))})});
     const d=daysTo(ST().rep1),no=act.filter(s=>!s.rep[PERIOD]);if(d<=N&&no.length)out.push({t:'rep',g,d,n:no.length})});
+  repQuarters(TODAY).forEach(x=>{const d=daysTo(x.end);if(d<=(+ST().autoDays||15))grMiss(x.q).filter(g=>canRep(g.id)).forEach(g=>out.push({t:'grp',g,q:{id:x.q},x,d,n:0}))});
   return out.sort((a,b)=>a.d-b.d||b.n-a.n)}
 const seenAt=()=>{const u=GAS?ME:(curU()||DB.users.find(u=>u.role==='Ban điều hành'));return u&&u.seen||''};
 function myNotices(){const a=(DB.notices||[]).slice().sort((x,y)=>String(y.at).localeCompare(String(x.at)));if(isAdmin())return a;const r=(me()||{}).role||curRole(),gs=visGroups().map(g=>g.id);return a.filter(n=>(n.aud!=='lead'||r==='Trưởng nhóm')&&(n.to==='all'||((r==='Trưởng nhóm'||r==='Thành viên')&&n.to.some(g=>gs.includes(g)))))}
 function notiCount(){const s=seenAt();return myNotices().filter(n=>n.at>s&&(n.auto||!isAdmin())).length+(s.slice(0,10)<TODAY?dueItems().length:0)}
-const dueTitle=x=>x.t==='pay'?`${x.g.name}: ${x.n} cháu chưa nhận đủ ${RNAME[x.q.id]}`:`${x.g.name}: ${x.n} cháu chưa có báo cáo học kỳ I`;
-function dueHTML(x){return `<div class="nt ${x.d<=3?'r':'o'}"><b>${leftTxt(x.d)}</b><div><strong>${esc(dueTitle(x))}</strong><p class="note">${x.t==='pay'?'Hạn trao '+dmy(x.q.due)+' · còn phải trao '+money(x.a):'Hạn nộp '+dmy(ST().rep1)}</p><div class="acts"><button class="btn sm" data-act="dueGo" data-k="${x.t}" data-id="${esc(x.g.id)}" data-r="${x.q?x.q.id:''}">${x.t==='pay'?'Xem danh sách':'Xem báo cáo'}</button>${isAdmin()?`<button class="btn sm" data-act="remind" data-k="${x.t}" data-id="${esc(x.g.id)}" data-r="${x.q?x.q.id:''}">Nhắc nhóm</button>`:''}</div></div></div>`}
-function noticeHTML(n,since){const gs=n.to==='all'?'Tất cả nhóm':n.to.map(g=>G(g).name).join(', ');return `<div class="nt ${n.at>since&&(n.auto||!isAdmin())?'new':''}"><b>${esc(dmy(String(n.at).slice(0,10)).slice(0,5))}<br>${esc(String(n.at).slice(11,16))}</b><div><strong>${esc(n.title)}</strong>${n.body?`<p>${esc(n.body)}</p>`:''}${n.auto?`<p><b>${esc(autoInfo(n))}</b></p>`:''}<p class="note">${esc(n.by||'Ban điều hành')}${isAdmin()?' → '+esc(gs)+(n.aud==='lead'?' · chỉ trưởng nhóm':''):''}</p>${isAdmin()?`<div class="acts"><button class="btn sm" data-act="ntDel" data-id="${esc(n.id)}">Xoá</button></div>`:''}</div></div>`}
+const dueTitle=x=>x.t==='grp'?`${x.g.name}: chưa nộp báo cáo ${x.x.name}`:x.t==='pay'?`${x.g.name}: ${x.n} cháu chưa nhận đủ ${RNAME[x.q.id]}`:`${x.g.name}: ${x.n} cháu chưa có báo cáo học kỳ I`;
+function dueHTML(x){return `<div class="nt ${x.d<=3?'r':'o'}"><b>${leftTxt(x.d)}</b><div><strong>${esc(dueTitle(x))}</strong><p class="note">${x.t==='pay'?'Hạn trao '+dmy(x.q.due)+' · còn phải trao '+money(x.a):'Hạn nộp '+dmy(x.t==='grp'?x.x.end:ST().rep1)}</p><div class="acts"><button class="btn sm" data-act="dueGo" data-k="${x.t}" data-id="${esc(x.g.id)}" data-r="${x.q?x.q.id:''}">${x.t==='pay'?'Xem danh sách':'Xem báo cáo'}</button>${isAdmin()?`<button class="btn sm" data-act="remind" data-k="${x.t}" data-id="${esc(x.g.id)}" data-r="${x.q?x.q.id:''}">Nhắc nhóm</button>`:''}</div></div></div>`}
+function noticeHTML(n,since){const gs=n.to==='all'?'Tất cả nhóm':n.to.map(g=>G(g).name).join(', ');return `<div class="nt ${n.at>since&&(n.auto||!isAdmin())?'new':''}"><b>${esc(dmy(String(n.at).slice(0,10)).slice(0,5))}<br>${esc(String(n.at).slice(11,16))}</b><div><strong>${esc(n.title)}</strong>${n.body?`<p>${esc(n.body)}</p>`:''}${n.auto?`<p><b>${esc(autoInfo(n))}</b></p>${n.auto==='rep'?`<div class="acts"><button class="btn sm" data-act="grGo" data-r="${esc(String(n.due).slice(0,5)+String(+String(n.due).slice(5,7)-2).padStart(2,'0'))}">Mở báo cáo quý</button></div>`:''}`:''}<p class="note">${esc(n.by||'Ban điều hành')}${isAdmin()?' → '+esc(gs)+(n.aud==='lead'?' · chỉ trưởng nhóm':''):''}</p>${isAdmin()?`<div class="acts"><button class="btn sm" data-act="ntDel" data-id="${esc(n.id)}">Xoá</button></div>`:''}</div></div>`}
 function notiBody(){const due=dueItems(),ns=myNotices(),since=UI.since??seenAt(),on=ST().mailRemind===true;
   return `<h2>Nhắc hạn (${due.length})</h2><div class="ntc" style="margin-bottom:24px">${due.map(dueHTML).join('')||`<p class="note">Không có nhóm nào đến hạn trong ${+ST().remindDays||14} ngày tới.</p>`}</div>
   <h2>Thông báo</h2><div class="ntc">${ns.map(n=>noticeHTML(n,since)).join('')||'<p class="note">Chưa có thông báo nào.</p>'}</div>
-  ${isAdmin()?`<div class="card" style="margin-top:22px"><b>Thông báo tự động mỗi quý: ${ST().autoNotice===false?'đang tắt':'đang bật'}</b><p class="note">Trước quý tiếp theo ${+ST().autoDays||15} ngày, app tự gửi trưởng nhóm hai thông báo: chuẩn bị trao học bổng quý tới và nộp báo cáo nhóm của quý này.</p><a class="btn" href="#cai-dat-nam-hoc">Cài đặt</a></div><div class="card" style="margin-top:14px"><b>Email nhắc hạn trao học bổng: ${on?'đang bật':'đang tắt'}</b><p class="note">Mỗi sáng, trưởng nhóm còn cháu chưa nhận đủ sẽ nhận email khi còn 14, 7, 3, 1 ngày, đúng hạn, và mỗi 7 ngày nếu quá hạn. Thông báo tự động mỗi quý cũng được gửi qua email khi mục này bật.</p><button class="btn ${on?'':'lime'}" data-act="dailyMail" data-v="${on?'':'1'}">${on?'Tắt email nhắc hạn':'Bật email nhắc hạn'}</button></div>`:''}`}
+  ${isAdmin()?`<div class="card" style="margin-top:22px"><b>Thông báo tự động mỗi quý: ${ST().autoNotice===false?'đang tắt':'đang bật'}</b><p class="note">Trước quý tiếp theo ${+ST().autoDays||15} ngày, app tự gửi trưởng nhóm hai thông báo: chuẩn bị trao học bổng quý tới và nộp báo cáo nhóm của quý này.</p><a class="btn" href="#cai-dat-nam-hoc">Cài đặt</a></div><div class="card" style="margin-top:14px"><b>Email nhắc hạn trao học bổng: ${on?'đang bật':'đang tắt'}</b><p class="note">Mỗi sáng, trưởng nhóm còn cháu chưa nhận đủ học bổng hoặc chưa nộp báo cáo quý sẽ nhận email khi còn 14, 7, 3, 1 ngày, đúng hạn, và mỗi 7 ngày nếu quá hạn. Thông báo tự động mỗi quý cũng được gửi qua email khi mục này bật.</p><button class="btn ${on?'':'lime'}" data-act="dailyMail" data-v="${on?'':'1'}">${on?'Tắt email nhắc hạn':'Bật email nhắc hạn'}</button></div>`:''}`}
 function openedNoti(){if(UI.sawNoti===TODAY&&!myNotices().some(n=>n.at>seenAt()))return;UI.sawNoti=TODAY;const u=GAS?DB.users.find(x=>x.id===ME.id):(curU()||DB.users.find(u=>u.role==='Ban điều hành'));UI.since=seenAt();
   const put=t=>{if(!u)return;const key='users|'+u.id,same=GAS&&SNAP[key]===JSON.stringify(u);u.seen=t;if(GAS){ME.seen=t;if(same)SNAP[key]=JSON.stringify(u)}drawBell()};
   if(GAS)rpc('markSeen',TOKEN).then(put).catch(()=>{});else{put(nowTxt());save()}}
@@ -1368,7 +1374,7 @@ function noticeForm(x){x=x||{};const to=x.to||[];return `<button class="ibtn x" 
   <label class="full">Người nhận<select id="n-aud">${opt([['lead','Chỉ trưởng nhóm'],['all','Trưởng nhóm và thành viên']],x.aud||'lead')}</select></label>
   <div class="full scope"><div class="hd">Nhóm nhận<label class="chk"><input id="n-all" type="checkbox" ${to.length?'':'checked'}> Tất cả nhóm</label></div><div class="grid">${DB.groups.map(g=>`<label class="chk"><input type="checkbox" data-ng="${esc(g.id)}" ${to.includes(g.id)?'checked':''}> ${esc(g.name)}</label>`).join('')}</div></div>
   <label class="chk full"><input id="n-mail" type="checkbox"> Gửi kèm email cho người nhận</label><div class="form-acts full"><button type="button" class="btn" data-act="close">Huỷ</button><button class="btn lime" type="submit">Gửi thông báo</button></div></form>`}
-function remindText(k,gid,r){const x=dueItems().find(d=>d.t===k&&d.g.id===gid&&(k!=='pay'||d.q.id===r)),g=G(gid);if(!x)return {to:[gid],title:'Nhắc '+g.name,body:''};
+function remindText(k,gid,r){if(k==='grp'){const x=grQ(r),g=G(gid);return {to:[gid],title:`Nhắc nộp báo cáo ${x.name} – ${g.name}`,body:`Nhóm chưa nộp báo cáo ${x.name} (${x.range}). Hạn nộp ${dmy(x.end)}. Trưởng nhóm vào mục Báo cáo quý trên app để nộp.`}}const x=dueItems().find(d=>d.t===k&&d.g.id===gid&&(k!=='pay'||d.q.id===r)),g=G(gid);if(!x)return {to:[gid],title:'Nhắc '+g.name,body:''};
   return k==='pay'?{to:[gid],title:`Nhắc trao học bổng ${RNAME[r]} – ${g.name}`,body:`Nhóm còn ${x.n} cháu chưa nhận đủ học bổng ${RNAME[r]}, tổng ${money(x.a)}. Hạn trao ${dmy(x.q.due)}. Đề nghị trưởng nhóm sắp xếp trao và ghi nhận trên app.`}:{to:[gid],title:`Nhắc nộp báo cáo học kỳ I – ${g.name}`,body:`Nhóm còn ${x.n} cháu chưa có báo cáo học kỳ I. Hạn nộp ${dmy(ST().rep1)}.`}}
 let NTL=Date.now();
 function pollNotices(){if(!GAS||!TOKEN||!DB||document.hidden||Date.now()-NTL<3e5)return;NTL=Date.now();
@@ -1391,7 +1397,7 @@ const mWho=()=>GAS&&ME&&isAdmin()?ME:(curU()||ME||DB.users.find(u=>u.role==='Ban
 const mRO=()=>curRole()==='Nhà tài trợ';
 function waffle(parts,tot){const N=77,cells=[];let acc=0,used=0;parts.forEach((p,i)=>{acc+=p.n;const end=i===parts.length-1?N:tot?Math.round(acc/tot*N):0;for(;used<end;used++)cells.push(p.c)});return `<div class="mwaf" role="img" aria-label="${esc(parts.map(p=>p.l+' '+p.n+' cháu').join(', '))}">${cells.map(c=>`<i style="background:${c}"></i>`).join('')}</div>`}
 const huge=(p,parts,tot,txt)=>`<div class="mhuge"><strong>${p}<small>%</small></strong><ul class="mleg">${parts.map(x=>`<li><i style="background:${x.c}"></i>${x.l}<b>${x.n}</b></li>`).join('')}</ul></div><p class="msub">${txt}</p>${tot?waffle(parts,tot):'<p class="note">Chưa có cháu nào đang hỗ trợ.</p>'}`;
-function mDue(x){return `<a class="nt ${x.d<=3?'r':'o'}" href="#" style="text-decoration:none;color:inherit" data-act="dueGo" data-k="${x.t}" data-id="${esc(x.g.id)}" data-r="${x.q?x.q.id:''}"><b>${leftTxt(x.d)}</b><div><span class="note">${x.t==='pay'?'Trao học bổng '+RNAME[x.q.id]:'Báo cáo học kỳ I'}</span><strong style="font-weight:500">${esc(x.g.name)}: còn ${x.n} cháu</strong></div></a>`}
+function mDue(x){return `<a class="nt ${x.d<=3?'r':'o'}" href="#" style="text-decoration:none;color:inherit" data-act="dueGo" data-k="${x.t}" data-id="${esc(x.g.id)}" data-r="${x.q?x.q.id:''}"><b>${leftTxt(x.d)}</b><div><span class="note">${x.t==='pay'?'Trao học bổng '+RNAME[x.q.id]:x.t==='grp'?'Báo cáo nhóm '+x.x.name:'Báo cáo học kỳ I'}</span><strong style="font-weight:500">${esc(x.g.name)}: ${x.t==='grp'?'chưa nộp':'còn '+x.n+' cháu'}</strong></div></a>`}
 function curQ(){return QS.find(q=>daysTo(q.due)>=0)||QS[3]}
 function mKid(s,open){const a=alerts(s),sub=`${esc(s.code)} · ${gradeTxt(s.grade)}`;
   if(!open)return `<div class="mc li mper">${avt('s',s,'md')}<div><b>${esc(s.name)}</b><small>${sub}</small>${a.length?`<small style="color:var(--org)">${esc(a[0])}</small>`:''}</div><button class="mp s" data-act="mkOpen" data-id="${s.id}">Xem</button></div>`;
@@ -1419,7 +1425,8 @@ const MV={
 'm-hb':{t:'Học bổng',r(){const ks=byG(mKids()),q=QS.find(x=>x.id===(UI.mr||curQ().id)),ful=ks.filter(s=>paidR(s,q.id)>=s.level/4),part=ks.filter(s=>paidR(s,q.id)>0&&paidR(s,q.id)<s.level/4),no=ks.filter(s=>!paidR(s,q.id)&&s.level>0),un=part.concat(no),d=daysTo(q.due);
   return chips('mr',q.id,QS.map(x=>[x.id,RNAME[x.id]]))+mSel()+`<div class="mc">${huge(pc(ful.length,ks.length),[{l:'Đủ',n:ful.length,c:MCOL.pur},{l:'Một phần',n:part.length,c:MCOL.org},{l:'Chưa',n:ks.length-ful.length-part.length,c:MCOL.sand}],ks.length,`cháu đã nhận đủ ${RNAME[q.id]}<br>hạn ${dmy(q.due)}${un.length?' · '+leftTxt(d).toLowerCase():''}`)}<div class="mbtn"><div class="mval"><b>${short(sum(ks,s=>paidR(s,q.id)))}</b><small>Đã trao</small></div><div class="mval" style="background:var(--k2)"><b>${short(sum(un,s=>s.level/4-paidR(s,q.id)))}</b><small>Còn phải trao</small></div></div></div>
   <div class="mhead" style="margin-top:22px"><h2 style="font-size:20px">Chưa nhận đủ (${un.length})</h2></div>${un.slice(0,UI.mn||20).map(s=>`<div class="mc li mper">${avt('s',s,'md')}<div><b>${esc(s.name)}</b><small>${esc(G(s.group).name)} · còn ${money(s.level/4-paidR(s,q.id))}</small></div>${mRO()?'':`<button class="mp s" data-act="pay" data-id="${s.id}" data-r="${q.id}">Ghi nhận</button>`}</div>`).join('')||'<div class="mc"><p class="note" style="margin:0">Tất cả các cháu đã nhận đủ.</p></div>'}${un.length>(UI.mn||20)?`<button class="mp" style="width:100%" data-act="mMore">Xem thêm (${un.length-(UI.mn||20)})</button>`:''}`}},
-'m-bc':{t:'Báo cáo',r(){const t=UI.mb||'rep',top=chips('mb',t,[['rep','Học kỳ I'],['ev','Gia hạn 2027–2028'],['tt','Tờ trình']]);
+'m-bc':{t:'Báo cáo',r(){const t=UI.mb||'rep',top=chips('mb',t,[['rep','Học kỳ I'],!mRO()&&['grp','Báo cáo quý'],['ev','Gia hạn 2027–2028'],['tt','Tờ trình']].filter(Boolean));
+  if(t==='grp'&&!mRO())return top+mGrep();
   if(t==='tt')return top+propsFor(NEXT).concat(propsFor(YEAR)).filter(x=>x.cycle===NEXT||x.no).map(x=>{const k=ttKids(x);return `<div class="mc"><div class="mper"><div style="flex:1;min-width:0"><b>${esc(G(x.group).name)}</b><small>Năm tài trợ ${x.cycle.replace('-','–')} · ${esc(x.no||'chưa cấp số')}</small></div><span class="pill ${x.status==='Đã duyệt'?'p-g':x.status==='Đã trình'?'p-o':'p-m'}">${esc(x.status)}</span></div><div class="mbtn"><div class="mval"><b>${k.length} cháu</b><small>${money(sum(k,y=>y.amt))}/năm</small></div><button class="mp" data-act="ttview" data-id="${x.id}">Xem</button>${canLead(x.group)&&x.status==='Nháp'&&k.length?`<button class="mp go" data-act="ttsubmit" data-id="${x.id}">Trình duyệt</button>`:''}${isAdmin()&&x.status==='Đã trình'?`<button class="mp go" data-act="ttapprove" data-id="${x.id}">Duyệt</button>`:''}</div></div>`}).join('');
   const ks=byG(mKids()),has=s=>t==='rep'?s.rep[PERIOD]:s.evals[NEXT],yes=ks.filter(has),no=ks.filter(s=>!has(s)),good=yes.filter(s=>t==='rep'?s.rep[PERIOD].gpa>=8:s.evals[NEXT].rec!=='Dừng hỗ trợ'&&!s.evals[NEXT].rec.includes('điều kiện'));
   if(t==='ev')UI.cycle=NEXT;
@@ -1435,6 +1442,56 @@ function drawMob(){const r=mroute(),v=MV[r],full=!v,back=full?'m-them':v.back,u=
   $('#mob').innerHTML=`<header class="mtop">${back?`<a class="mi" href="#${back}" aria-label="Quay lại">${ic('left')}</a>`:''}<h1>${esc(full?(C?C[1]:''):v.t)}</h1><a class="mi" href="#m-tb" aria-label="Thông báo">${ic('bell')}<span class="nd" id="mBell"></span></a><button class="mi" data-act="acct" aria-label="Tài khoản">${avt('u',u)}</button></header><main>${body}</main><div class="mfade"></div><nav class="mnav" aria-label="Danh mục chính">${MTAB.map(([h,l,i])=>`<a href="#${h}" class="${h===(full?'m-them':v.back||r)?'on':''}" aria-label="${l}" ${h===r?'aria-current="page"':''}>${ic(i)}<span>${l}</span></a>`).join('')}</nav>`}
 mqMob.addEventListener('change',()=>{if(DB&&!VIEWM)render()});
 
+/* ---------- báo cáo quý của nhóm (BM07) ---------- */
+/* Các quý phải báo cáo, từ Quý II 2026–2027 đến quý hiện tại – giữ giống hệt repQuarters trong gas/Code.js */
+function repQuarters(today) {
+  var N = { 1: 'Quý III', 4: 'Quý IV', 7: 'Quý I', 10: 'Quý II' }, y = 2026, m = 10, out = [], p2 = function (x) { return (x < 10 ? '0' : '') + x; };
+  do {
+    var sy = m >= 7 ? y : y - 1;
+    out.push({ q: y + '-' + p2(m), name: N[m], range: 'tháng ' + m + '–' + (m + 2) + '/' + y, year: sy + '-' + (sy + 1), end: new Date(Date.UTC(y, m + 2, 0)).toISOString().slice(0, 10) });
+    m += 3; if (m > 12) { m = 1; y++; }
+  } while (y + '-' + p2(m) <= today.slice(0, 7));
+  return out;
+}
+const grId=(gid,q)=>'BN-'+gid+'-'+q,GR=id=>(DB.greps||[]).find(x=>x.id===id),grQ=q=>{const l=repQuarters(TODAY);return l.find(x=>x.q===q)||l[l.length-1]};
+/* tháng đầu quý mới vẫn mở sẵn quý trước, vì là lúc các nhóm nộp bù */
+const grCur=()=>{const l=repQuarters(TODAY),c=l[l.length-1],p=l[l.length-2];return UI.gq&&l.some(x=>x.q===UI.gq)?grQ(UI.gq):p&&TODAY.slice(0,7)===c.q&&grGroups().some(g=>!GR(grId(g.id,p.q)))?p:c};
+const grGroups=()=>{const has=new Set(vis().filter(active).map(s=>s.group));return visGroups().filter(g=>isAdmin()?DB.students.some(s=>s.group===g.id&&active(s)):has.has(g.id))};
+const canRep=gid=>isAdmin()||curRole()==='Trưởng nhóm'&&visGroups().some(g=>g.id===gid);
+const grMiss=q=>grGroups().filter(g=>!GR(grId(g.id,q)));
+const grLabel=x=>x.name+' · '+x.range;
+/* số liệu tự tính, chốt lại lúc nộp */
+function grNums(gid,x){const act=DB.students.filter(s=>s.group===gid&&active(s)),r=QS.find(q=>q.due===x.end),inQ=d=>d>=x.q+'-01'&&d<=x.end,pay=sum(DB.students.filter(s=>s.group===gid),s=>sum(s.pay.filter(p=>r?p.r===r.id:inQ(p.d)),p=>p.a));return{kids:act.length,full:r?act.filter(s=>paidR(s,r.id)>=s.level/4).length:act.filter(s=>s.pay.some(p=>inQ(p.d))).length,paid:pay}}
+const grStat=n=>`<div class="mini"><div><small>Cháu đang hỗ trợ</small><br><b>${n.kids}</b></div><div><small>Đã nhận đủ học bổng quý</small><br><b>${n.full} / ${n.kids}</b></div><div><small>Học bổng đã trao</small><br><b>${money(n.paid)}</b></div></div>`;
+const GRF=[['act','Hoạt động của nhóm trong quý','Các chuyến thăm, đợt trao học bổng, hoạt động khác',1],['kids','Tình hình học tập, đời sống của các cháu','Kết quả chung, tiến bộ, trường hợp cần chú ý',1],['hard','Khó khăn, vướng mắc','Để trống nếu không có'],['prop','Đề xuất với Ban điều hành','Để trống nếu không có']];
+const grSplit=k=>{const i=k.lastIndexOf('-',k.length-4);return[k.slice(3,i),k.slice(i+1)]};
+function grForm(id){const[gid,q]=grSplit(id),g=G(gid),x=grQ(q),p0=GR(id)||{};if(RF&&RF.sid===id&&RF.keep)RF.keep=false;else{if(RF)rfEnd();RF={sid:id,items:(p0.files||[]).map(m=>({meta:m})),d:null}}
+ const p=RF.d||p0;return `<button class="ibtn x" data-act="close" aria-label="Đóng">${ic('x')}</button><h2>Báo cáo ${esc(x.name)}</h2><p class="note">${esc(g.name)} · ${esc(x.range)} · hạn nộp ${dmy(x.end)} · mẫu BM07</p>
+ <form data-form="grep" data-id="${esc(id)}" class="form"><div class="full">${grStat(grNums(gid,x))}<p class="note" style="margin-bottom:0">Số liệu app tự tính từ hồ sơ và phiếu chi, chốt lại khi nộp.</p></div>
+ ${GRF.map(([k,l,h,r])=>`<label class="full"><span>${l}${r?' <span class="req">*</span>':''}</span><textarea id="g-${k}" rows="${r?4:2}" maxlength="4000" ${r?'required':''} placeholder="${h}">${esc(p[k]||'')}</textarea></label>`).join('')}
+ <div class="full" style="display:grid;gap:10px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>Ảnh, file đính kèm</b><div class="note">Ảnh hoạt động, ảnh trao học bổng, bản báo cáo đã ký… Chọn được nhiều file một lúc (ảnh, PDF, Word, Excel), mỗi file tối đa 10 MB.</div></div><button type="button" class="btn" data-act="rfPick">${ic('clip')}Chọn file</button></div><div id="rfBox">${rfList()}</div><p class="err" id="rfErr" role="alert" style="margin:0"></p></div>
+ <div class="form-acts full"><button type="button" class="btn" data-act="close">Huỷ</button><button class="btn lime" type="submit">${p0.id?'Lưu thay đổi':'Nộp báo cáo'}</button></div></form>`}
+async function saveGrep(form,id){const[gid,q]=grSplit(id),x=grQ(q),val={};GRF.forEach(([k])=>val[k]=$('#g-'+k).value.trim());const miss=GRF.find(([k,,,r])=>r&&!val[k]);if(miss){$('#g-'+miss[0]).value='';form.reportValidity();return}
+  const old0=GR(id),files=await rfSend(form,'grep',id,old0?'Lưu thay đổi':'Nộp báo cáo',()=>({group:gid,path:['Báo cáo quý',x.name+' năm học '+x.year]}));if(!files)return;
+  const old=GR(id),who=mWho().name,o={id,group:gid,q,...val,nums:grNums(gid,x),by:old?old.by:who,at:old?old.at:nowTxt()};if(old){o.edit=nowTxt();o.editBy=who}if(files.length)o.files=files;
+  if(old)DB.greps[DB.greps.indexOf(old)]=o;else DB.greps.push(o);UI.gq=q;rfEnd();closeModal();commit((old?'Đã lưu báo cáo ':'Đã nộp báo cáo ')+x.name+(files.length?' kèm '+files.length+' file':''))}
+function grView(id){const r=GR(id);if(!r)return `<button class="ibtn x" data-act="close" aria-label="Đóng">${ic('x')}</button><h2>Báo cáo không còn</h2>`;const x=grQ(r.q);
+ return `<button class="ibtn x" data-act="close" aria-label="Đóng">${ic('x')}</button><h2>Báo cáo ${esc(x.name)} – ${esc(G(r.group).name)}</h2><p class="note">${esc(x.range)} · ${esc(r.by)} nộp ngày ${dmy(r.at.slice(0,10))}${r.edit?` · sửa ngày ${dmy(r.edit.slice(0,10))}${r.editBy&&r.editBy!==r.by?' bởi '+esc(r.editBy):''}`:''}</p>${grStat(r.nums)}
+ ${GRF.filter(([k])=>r[k]).map(([k,l])=>`<div class="sec">${l}</div><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(r[k])}</p>`).join('')}
+ ${(r.files||[]).length?`<div class="sec">Ảnh, file đính kèm (${r.files.length})</div><div class="acts">${r.files.map(fchip).join('')}</div>`:''}
+ ${canRep(r.group)?`<div class="acts" style="margin-top:20px"><button class="btn" data-act="grep" data-id="${esc(id)}">${ic('pen')}Sửa báo cáo</button></div>`:''}`}
+const grPill=(r,x)=>r?r.at.slice(0,10)>x.end?'<span class="pill p-o">Nộp muộn</span>':'<span class="pill p-g">Đã nộp</span>':x.end<TODAY?'<span class="pill p-r">Quá hạn</span>':'<span class="pill p-m">Chưa nộp</span>';
+const grBtns=(g,x,r,c)=>{const id=esc(grId(g.id,x.q)),[b,go]=c?['mp','go']:['btn sm','lime'];return (r?`<button class="${b}" data-act="grepv" data-id="${id}">Xem</button>`:'')+(canRep(g.id)?`<button class="${b} ${r||isAdmin()?'':go}" data-act="grep" data-id="${id}">${r?'Sửa':isAdmin()?'Nhập thay':'Nộp báo cáo'}</button>`:'')+(isAdmin()&&!r?`<button class="${b} ${go}" data-act="remind" data-k="grp" data-id="${esc(g.id)}" data-r="${x.q}">Nhắc nhóm</button>`:'')};
+const grRows=x=>grGroups().map(g=>({g,r:GR(grId(g.id,x.q))})).sort((a,b)=>!!a.r-!!b.r);
+VIEWS['bao-cao-nhom']=()=>{if(mRO())return noAccess();const x=grCur(),rows=grRows(x),done=rows.filter(y=>y.r).length;
+ return `<div class="head"><div><h1>Báo cáo quý của nhóm</h1><p>Mỗi nhóm nộp 1 lần mỗi quý theo mẫu BM07. ${esc(grLabel(x))}, hạn nộp ${dmy(x.end)}.</p></div></div>
+ <div class="tabs">${repQuarters(TODAY).slice(-6).reverse().map(y=>`<button data-act="gq" data-v="${y.q}" class="${y.q===x.q?'on':''}">${y.name} ${y.year.replace('-','–')}</button>`).join('')}</div>
+ <div class="card" style="margin-bottom:16px">${bar('Đã nộp báo cáo',done,rows.length,done+' / '+rows.length+' nhóm')}</div>
+ ${rows.length?`<div class="tw"><table class="stack"><thead><tr><th>Nhóm</th><th>Trạng thái</th><th>Ngày nộp</th><th class="n">Cháu đã nhận đủ</th><th>File</th><th></th></tr></thead><tbody>${rows.map(({g,r})=>{const n=r?r.nums:grNums(g.id,x);return `<tr><td><b>${esc(g.name)}</b><small>${esc(g.prov)} · ${leadTxt(g)}</small></td><td>${grPill(r,x)}</td><td>${r?dmy(r.at.slice(0,10))+`<small>${esc(r.by)}</small>`:'—'}</td><td class="n">${n.full} / ${n.kids}</td><td>${r&&(r.files||[]).length?r.files.length+' file':'—'}</td><td><div class="acts" style="margin:0;flex-wrap:nowrap">${grBtns(g,x,r)}</div></td></tr>`}).join('')}</tbody></table></div>`:'<div class="card"><p class="note" style="margin:0">Chưa có nhóm nào có cháu đang được hỗ trợ.</p></div>'}`};
+const mGrep=()=>{const x=grCur(),rows=grRows(x),done=rows.filter(y=>y.r).length,qs=repQuarters(TODAY).slice(-6).reverse();
+ return `${qs.length>1?`<select class="msel" id="mgq" aria-label="Chọn quý">${qs.map(y=>`<option value="${y.q}" ${y.q===x.q?'selected':''}>${y.name} ${y.year.replace('-','–')}</option>`).join('')}</select>`:''}<div class="mc"><b>${esc(grLabel(x))}</b><p class="note">Hạn nộp ${dmy(x.end)} · mẫu BM07</p><div class="mbar"><i style="width:${pc(done,rows.length)}%"></i></div><div class="mlr"><span>Đã nộp</span><span>${done}/${rows.length} nhóm</span></div></div>
+ ${rows.map(({g,r})=>{const n=r?r.nums:grNums(g.id,x);return `<div class="mc"><div class="mper"><div style="flex:1;min-width:0"><b>${esc(g.name)}</b><small>${r?'Nộp '+dmy(r.at.slice(0,10))+((r.files||[]).length?' · '+r.files.length+' file':''):`${n.full}/${n.kids} cháu đã nhận đủ học bổng quý`}</small></div>${grPill(r,x)}</div>${r||canRep(g.id)?`<div class="mbtn">${grBtns(g,x,r,1)}</div>`:''}</div>`}).join('')||'<p class="note">Chưa có nhóm nào có cháu đang được hỗ trợ.</p>'}`};
+
 /* ---------- vẽ ---------- */
 function render(){if(!DB)return;const mb=mob(),dc=document.documentElement.classList;if(dc.contains('mob')!==mb){dc.toggle('mob',mb);applyTheme()}drawNav();drawTop();const r=route();if(mb){$('#view').innerHTML='';drawMob();drawBell()}else try{$('#mob').innerHTML='';$('#view').innerHTML=VIEWS[r]()}catch(err){console.error(err);$('#view').innerHTML=`<div class="card"><b>Không hiển thị được trang này</b><p class="note">${esc(err&&err.message)}</p></div>`}document.title='Quỹ Trăng Xanh';if(MODAL)openModal(MODAL.t,MODAL.id,MODAL.x,true);if(DRAWER)openDrawer(DRAWER,true);if((mb?mroute():r)===(mb?'m-tb':'thong-bao'))openedNoti()}
 function openModal(t,id,x,keep){if(keep)keepDraft();MODAL={t,id,x,back:keep&&MODAL?MODAL.back:undefined};const s=S(id);let h='',narrow=true;
@@ -1447,6 +1504,8 @@ function openModal(t,id,x,keep){if(keep)keepDraft();MODAL={t,id,x,back:keep&&MOD
   else if(t==='cat')h=catForm(id,x);
   else if(t==='user')h=userForm(id);
   else if(t==='notice')h=noticeForm(x);
+  else if(t==='grep')h=grForm(id);
+  else if(t==='grepv'){h=grView(id);narrow=false}
   else if(t==='confirm')h=x;
   const sh=$('#sheet');const top=keep?$('#ov').scrollTop:0;sh.className='sheet'+(narrow?' narrow':'');sh.innerHTML=h;$('#ov').classList.add('show');$('#ov').scrollTop=top;
   if(t==='eval')upScore();if(!keep)sh.querySelector('input,select,button')?.focus()}
@@ -1511,12 +1570,16 @@ document.addEventListener('click',e=>{
    case 'remind':openModal('notice','',remindText(el.dataset.k,id,el.dataset.r));break;
    case 'ntDel':if(el.dataset.ok){DB.notices=DB.notices.filter(n=>n.id!==id);closeModal();commit('Đã xoá thông báo')}else openModal('confirm','',confirmBox('Xoá thông báo này với mọi người nhận?','ntDel',id,'Xoá'));break;
    case 'dailyMail':{const on=!!el.dataset.v;if(!GAS){toast('Email nhắc hạn chỉ chạy trên Google Apps Script');break}el.disabled=true;rpc('setDailyMail',TOKEN,on).then(r=>{DB.settings.mailRemind=r;SNAP['settings|mailRemind']=JSON.stringify({v:r});render();toast(r?'Đã bật email nhắc hạn':'Đã tắt email nhắc hạn')}).catch(x=>{el.disabled=false;toast('Chưa đổi được: '+errMsg(x))});break}
-   case 'dueGo':UI.mg=visGroups().length>1?id:'';UI.mn=0;if(el.dataset.k==='pay'){UI.mr=UI.round=el.dataset.r;UI.rf='no';location.hash=mob()?'m-hb':'dot-trao'}else{UI.mb='rep';UI.repF='no';location.hash=mob()?'m-bc':'bao-cao'}break;
+   case 'dueGo':if(el.dataset.k==='grp'){UI.gq=el.dataset.r;UI.mb='grp';location.hash=mob()?'m-bc':'bao-cao-nhom';break}UI.mg=visGroups().length>1?id:'';UI.mn=0;if(el.dataset.k==='pay'){UI.mr=UI.round=el.dataset.r;UI.rf='no';location.hash=mob()?'m-hb':'dot-trao'}else{UI.mb='rep';UI.repF='no';location.hash=mob()?'m-bc':'bao-cao'}break;
    case 'viewM':VIEWM=el.dataset.v;try{localStorage.setItem('qtx-view',VIEWM)}catch(x){}render();window.scrollTo(0,0);break;
    case 'mkOpen':UI.mk=id;$('#mkids').innerHTML=mKidList();$(`#mkids .mi[data-id="${id}"]`)?.closest('.mc').scrollIntoView({block:'nearest'});break;
    case 'mMore':{const y=scrollY;UI.mn=(UI.mn||20)+20;render();window.scrollTo(0,y);break}
    case 'mt':if(el.dataset.v==='grp')UI.mt='grp';else{UI.mt='kid';UI.mf=el.dataset.v}UI.mn=0;render();break;
    case 'mr':UI.mr=el.dataset.v;UI.mn=0;render();break;
+   case 'grep':openModal('grep',id);break;
+   case 'grepv':openModal('grepv',id);break;
+   case 'gq':UI.gq=el.dataset.v;render();break;
+   case 'grGo':UI.gq=el.dataset.r||'';UI.mb='grp';location.hash=mob()?'m-bc':'bao-cao-nhom';break;
    case 'mb':UI.mb=el.dataset.v;UI.mn=0;render();break;
    case 'mgKids':UI.mg=visGroups().length>1?id:'';UI.mt='kid';UI.mf='all';UI.mn=0;render();window.scrollTo(0,0);break;
    case 'mgSet':UI.mg=id;UI.mn=0;render();window.scrollTo(0,0);break;
@@ -1548,6 +1611,7 @@ document.addEventListener('submit',e=>{
   const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();
   const t=f.dataset.form,s=S(f.dataset.id),v=i=>$(i).value.trim();
   if(t==='report')saveReport(f,s.id);
+  else if(t==='grep')saveGrep(f,f.dataset.id);
   else if(t==='eval'){const ev={gpa:v('#e-gpa')===''?null:+v('#e-gpa'),basis:basisGpa(s,UI.cycle).t,cond:v('#e-cond'),doc:v('#e-doc'),circ:v('#e-circ'),energy:+v('#e-en'),rec:v('#e-rec'),amt:+v('#e-amt'),note:v('#e-note'),date:v('#e-date'),by:ROLE==='admin'?s.member:ROLE};ev.score=scoreOf(ev);s.evals[UI.cycle]=ev;closeModal();commit('Đã lưu đánh giá gia hạn')}
   else if(t==='pay'){const a=+v('#p-a');if(!(a>0)){toast('Nhập số tiền lớn hơn 0');return}const r=v('#p-r');s.pay.push({d:v('#p-d'),r,a,t:r==='R3'?'Thưởng thành tích':r==='DX'?'Hỗ trợ đột xuất':'Học bổng theo định mức',c:v('#p-c'),n:v('#p-n'),by:ROLE==='admin'?s.member:ROLE});closeModal();commit('Đã lưu phiếu chi '+money(a))}
   else if(t==='promote1'){const y=v('#u-year'),o={year:y,grade:+v('#u-grade'),cls:v('#u-cls'),school:v('#u-school'),gv:v('#u-gv'),gvPhone:v('#u-gvp')};s.classHist=s.classHist||[];const ex=s.classHist.find(c=>c.year===y);if(ex)Object.assign(ex,o);else s.classHist.push(o);s.classHist.sort((a,b)=>a.year.localeCompare(b.year));const cur=s.classHist[s.classHist.length-1];Object.assign(s,{grade:cur.grade,cls:cur.cls,school:cur.school,gv:cur.gv,gvPhone:cur.gvPhone});closeModal();commit('Đã cập nhật lớp và giáo viên chủ nhiệm')}
@@ -1607,6 +1671,7 @@ document.addEventListener('change',e=>{
   if(id==='imp-st'){UI.impSt=e.target.value}
   if(id==='rfIn'&&RF&&$('#rfBox'))rfAdd([...e.target.files]);
   if(id==='phIn'&&PHPICK&&e.target.files[0]){const P=PHPICK;PHPICK=null;shrink(e.target.files[0]).then(r=>{if(P.id)putPhoto(P.k,P.id,r);else{NEWPH=r;paintPh()}}).catch(x=>toast(x.message))}
+  if(id==='mgq'){UI.gq=e.target.value;render()}
   if(id==='mg'){UI.mg=e.target.value;UI.mn=0;render()}
   if(id==='n-all'&&e.target.checked)document.querySelectorAll('[data-ng]').forEach(x=>x.checked=false);
   if(e.target.dataset.ng&&e.target.checked)$('#n-all').checked=false;
@@ -1634,7 +1699,7 @@ const themeObs=new MutationObserver(applyTheme);themeObs.observe(document.docume
 function start(d){applyTheme();if(GAS){gasStart();return}
   let saved=null;try{saved=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
   const src=(d&&d.db)?d:saved;
-  DB=src&&src.db&&src.db.v===4?src.db:gen();DB.notices=DB.notices||[];ROLE=src&&src.role||'admin';autoLocal();
+  DB=src&&src.db&&src.db.v===4?src.db:gen();DB.notices=DB.notices||[];DB.greps=DB.greps||[];ROLE=src&&src.role||'admin';autoLocal();
   if(ROLE!=='admin'&&!DB.members.some(m=>m.id===ROLE))ROLE='admin';
   window.claude?.hot?.snapshot?.(()=>({db:DB,role:ROLE}));
   render();
