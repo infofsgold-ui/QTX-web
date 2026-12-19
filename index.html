@@ -60,7 +60,8 @@ aside{background:var(--side);border-right:1px solid var(--ln);padding:16px 8px;d
 main{padding:20px clamp(16px,3vw,36px) 48px;min-width:0}
 .top{display:flex;align-items:center;gap:14px;justify-content:flex-end;flex-wrap:wrap;margin-bottom:8px}
 .top .ham{display:none;margin-right:auto}
-.live{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:14px}
+.live{appearance:none;border:0;background:none;font:inherit;text-align:start;cursor:pointer;padding:6px 10px;border-radius:12px;display:flex;align-items:center;gap:10px;color:var(--mut);font-size:14px;line-height:1.3}.live:hover{background:var(--hov)}.live b{display:block;color:var(--grn);font-weight:600;font-size:13px}.live b:empty{display:none}
+.onl{list-style:none;margin:14px 0 0;padding:0}.onl li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--ln)}.onl li>div:nth-child(2){flex:1;min-width:0}.onl b{display:block}.onl small{color:var(--mut);display:block}.onl .tg{display:flex;gap:6px;flex:none}.mon{display:flex;width:100%;justify-content:flex-start;gap:12px;margin:0 0 14px;min-height:52px}.mon .avs{display:flex;margin-left:auto}.mon .av{width:32px;height:32px;font-size:11px;margin-left:-8px;border:2px solid var(--bg)}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--grn);box-shadow:0 0 0 4px rgba(53,210,123,.18);flex:none}
 .role{display:flex;align-items:center;gap:8px;background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:4px 4px 4px 12px}
 .role select{background:transparent;border:0;padding:8px 6px;font-size:14px;max-width:240px}
@@ -277,7 +278,7 @@ button.chip{cursor:pointer;color:inherit;font:inherit;font-size:13px}button.chip
 .paper .ck{font-size:16px;margin-right:4px}
 .paper .lbl{width:34%;background:#f4f6ef}
 .paper .sec2{font-weight:700;margin:18px 0 6px}
-.cd{white-space:nowrap}@media(min-width:601px){.pl th,.pl td{padding-inline:8px}}.nm{display:flex;align-items:center;gap:10px;min-width:0}.nm>div:last-child{min-width:0}.nmh{margin:0 0 14px}.av{overflow:hidden}.av img,.photo img{width:100%;height:100%;object-fit:cover;display:block}
+.cd{white-space:nowrap}@media(min-width:601px){.pl th,.pl td{padding-inline:8px}}.nm{display:flex;align-items:center;gap:10px;min-width:0}.nm>div:last-child{min-width:0}.nmh{margin:0 0 14px}.av{overflow:hidden;text-transform:uppercase}.av img,.photo img{width:100%;height:100%;object-fit:cover;display:block}
 .av.lg{width:84px;height:84px;font-size:26px}.av.md{width:52px;height:52px;font-size:17px}
 .phf{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.phf .acts{margin:0}
 .ntc{display:grid;gap:10px}.nt{display:grid;grid-template-columns:92px minmax(0,1fr);border:1px solid var(--ln);background:var(--pn2);border-radius:16px;padding:5px;align-items:stretch}
@@ -379,7 +380,7 @@ button.chip{cursor:pointer;color:inherit;font:inherit;font-size:13px}button.chip
   <main>
     <div class="top">
       <div class="crumb" id="crumb"></div>
-      <div class="live"><span class="dot"></span><span id="liveTxt">14 nhóm đang hoạt động</span></div>
+      <button class="live" data-act="online" aria-haspopup="dialog" title="Xem ai đang hoạt động"><span class="dot"></span><span><span id="liveTxt"></span><b id="liveOn"></b></span></button>
       <label class="role"><svg class="i" viewBox="0 0 24 24"><path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-7 8-7s8 3 8 7"/></svg><select id="roleSel" aria-label="Đăng nhập với vai trò"></select></label>
       <button class="ibtn" id="themeBtn" data-act="theme" aria-label="Chuyển giao diện sáng / tối"></button>
       <button class="ibtn" data-act="refresh" aria-label="Làm mới dữ liệu" title="Làm mới dữ liệu"><svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.7M20 3.5v5.2h-5.2"/></svg></button>
@@ -615,7 +616,7 @@ async function apiCall(fn,a){for(let n=0;;n++){let j=null;const c=new AbortContr
     if(n>=2||!RETRY.has(fn))throw new Error(NETERR);await new Promise(r=>setTimeout(r,800*(n+1)*(1+Math.random())))}}
 let NETN=0;const netBar=()=>setTimeout(()=>$('#net').classList.toggle('on',NETN>0),NETN>0?250:120);
 /* vạch chạy trên cùng khi đang tải / lưu; việc chạy ngầm thì không hiện */
-const rpc=(fn,...a)=>{const p=rpc0(fn,...a);if(!['syncDb','getNotices','getPhotos','markSeen','boot'].includes(fn)){NETN++;netBar();const end=()=>{NETN--;netBar()};p.then(end,end)}return p};
+const rpc=(fn,...a)=>{const p=rpc0(fn,...a);if(!['syncDb','presence','getNotices','getPhotos','markSeen','boot'].includes(fn)){NETN++;netBar();const end=()=>{NETN--;netBar()};p.then(end,end)}return p};
 const rpc0=(fn,...a)=>!GASRUN?apiCall(fn,a):new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a));
 const errMsg=e=>String(e&&e.message||e||'').replace(/^(Error|Exception|ScriptError):\s*/,'');
 const isSess=e=>errMsg(e).includes('SESSION');
@@ -656,8 +657,8 @@ function loadData(){if(!DB)showLogin('','loading');
   return rpc('loadAll',TOKEN).then(applyData)
   .catch(e=>{if(errMsg(e)===NETERR&&TOKEN){if(DB)toast(NETERR);else showLogin(NETERR,'retry');return}TOKEN='';TS.set('');showLogin(isSess(e)?'':'Không tải được dữ liệu: '+errMsg(e),'login')})}
 function normDb(d){ENT_A.forEach(k=>{d[k]=d[k]||[]});d.settings={...SET0,...(d.settings||{})};d.perm=d.perm||JSON.parse(JSON.stringify(PM0));d.cats={...gen().cats,...(d.cats||{})};d.v=4;return d}
-function applyData(r){UI.since=undefined;UI.sawNoti='';DB=normDb(r.db);ME=r.me;VER=r.v||'';SEQ++;SYAT=Date.now();ROLE=ME.role==='Ban điều hành'?'admin':ME.id;SNAP=entities(DB);hideLogin();render();
-    if(r.must)showLogin('','change');else LASTPW=''}
+function applyData(r){UI.since=undefined;UI.sawNoti='';DB=normDb(r.db);ME=r.me;VER=r.v||'';SEQ++;SYAT=Date.now();ROLE=ME.role==='Ban điều hành'?'admin':ME.id;SNAP=entities(DB);ON=[];hideLogin();render();
+    if(r.must)showLogin('','change');else{LASTPW='';beat()}}
 /* ---------- làm mới: nút bấm và tự cập nhật ngầm mỗi 30 giây ---------- */
 const SYNC_MS=3e4;let LASTIN=0;['pointerdown','keydown','input'].forEach(t=>addEventListener(t,()=>{LASTIN=Date.now()},true));
 /* có ô đang nhập dở trên trang (khác giá trị lúc hiển thị)? Bỏ qua ô tìm kiếm, ô lọc, ô tích chọn cháu: app đã nhớ riêng */
@@ -678,16 +679,28 @@ async function syncNow(man){
   if(!GAS){if(man){render();toast('Đã làm mới')}return}
   if(!DB||!TOKEN||!ME)return;
   if(man){if(pageDirty()){toast('Hãy lưu nội dung đang nhập trước khi làm mới');return}clearTimeout(SYNC);SYNC=null;document.documentElement.classList.add('syncing')}
-  SYAT=Date.now();
+  SYAT=BTAT=Date.now();
   const run=(async()=>{try{
     if(man){await flush();if(unsaved()){toast('Còn thay đổi chưa lưu được lên Sheet, chưa thể làm mới');return}}
-    const q=SEQ,tk=TOKEN,r=await rpc('syncDb',TOKEN,VER,!!man);if(!DB||tk!==TOKEN)return;
+    const q=SEQ,tk=TOKEN,r=await rpc('syncDb',TOKEN,VER,!!man,devK());if(!DB||tk!==TOKEN)return;putOn(r.on);
     /* vừa có thao tác khi đang tải: bỏ bản này, lần sau tải lại */
     if(!r.same&&(q!==SEQ||syncBusy())){if(man)toast('Đang có nội dung nhập dở, app sẽ tự cập nhật sau');return}
     const ch=!r.same&&applySync(r);if(man)toast(ch?'Đã cập nhật thay đổi mới':'Dữ liệu đang là bản mới nhất')
   }catch(e){if(isSess(e))showLogin('Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.','login');else if(man)toast('Chưa làm mới được: '+errMsg(e))}finally{SYAT=Date.now();if(man)document.documentElement.classList.remove('syncing')}})();
   SYB=run;try{await run}finally{SYB=null}}
-function syncTick(){if(GAS&&DB&&TOKEN&&ME&&!SYB&&!document.hidden&&navigator.onLine!==false&&Date.now()-SYAT>=SYNC_MS&&Date.now()-LASTIN>3000&&!syncBusy())syncNow()}
+/* ai đang hoạt động: gửi kèm lần tự cập nhật; đang mở form thì chỉ báo có mặt, không tải dữ liệu */
+let ON=[],BTAT=0;const devK=()=>mqMob.matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true?'app':'web';
+function putOn(l){if(Array.isArray(l)){ON=l;drawOn()}}
+function beat(){if(!GAS||!DB||!TOKEN||!ME)return;BTAT=Date.now();const tk=TOKEN;return rpc('presence',TOKEN,devK()).then(l=>{if(tk===TOKEN&&DB)putOn(l)}).catch(()=>{})}
+function onList(){const m={};(GAS?ON:[]).concat(ON.some(x=>x[0]===mWho().id)?[]:[[mWho().id,devK()==='app'?'a':'w',0]]).forEach(([id,d,s])=>{const u=DB.users.find(x=>x.id===id),b=DB.members.find(x=>x.id===id)||u||(ME&&ME.id===id?ME:null);if(!b)return;const o=m[id]=m[id]||{id,name:b.name,role:(u||b).role,g:b.group?G(b.group).name:'',o:b,d:{},s};o.d[d]=1;o.s=Math.min(o.s,s)});
+  const my=mWho().id;return Object.values(m).sort((a,b)=>(b.id===my)-(a.id===my)||String(a.name).localeCompare(b.name,'vi'))}
+const onRows=()=>onList().map(x=>`<li>${avt('u',x.o)}<div><b>${esc(x.name)}${x.id===mWho().id?' (bạn)':''}</b><small>${esc(x.role||'')}${x.g?' · '+esc(x.g):''}</small></div><div class="tg">${x.d.w?'<span class="pill p-b">Web</span>':''}${x.d.a?'<span class="pill p-g">App</span>':''}</div></li>`).join('');
+const onSum=()=>{const l=onList(),w=l.filter(x=>x.d.w).length,a=l.filter(x=>x.d.a).length;return `${l.length} người · ${w} trên web · ${a} trên app`};
+const onBody=()=>`<p class="note" style="margin:0" role="status">${onSum()}</p><ul class="onl">${onRows()}</ul>`;
+function onForm(){return `<button class="ibtn x" data-act="close" aria-label="Đóng">${ic('x')}</button><h2>Đang hoạt động</h2><div id="onBox">${onBody()}</div><p class="note">Danh sách gồm người đang mở app trên màn hình, tự cập nhật mỗi 30 giây.${mWho().role==='Ban điều hành'?'':' Bạn thấy các thành viên trong phạm vi của mình.'}</p>`}
+const mOnBtn=()=>{const l=onList();return `<span class="dot"></span><span>${l.length} đang hoạt động</span><span class="avs">${l.slice(0,4).map(x=>avt('u',x.o)).join('')}</span>`};
+function drawOn(){if(!DB)return;$('#liveOn').textContent=onList().length+' đang hoạt động';const b=$('#onBox'),m=$('#mOn');if(b){const h=onBody();if(b._h!==h){b._h=h;b.innerHTML=h}}if(m){const h=mOnBtn();if(m._h!==h){m._h=h;m.innerHTML=h}}}
+function syncTick(){if(GAS&&DB&&TOKEN&&ME&&!document.hidden&&navigator.onLine!==false&&$('#login').hidden&&!SYB&&Date.now()-BTAT>=SYNC_MS&&(syncBusy()||Date.now()-LASTIN<=3000)){beat();return}if(GAS&&DB&&TOKEN&&ME&&!SYB&&!document.hidden&&navigator.onLine!==false&&Date.now()-SYAT>=SYNC_MS&&Date.now()-LASTIN>3000&&!syncBusy())syncNow()}
 setInterval(syncTick,2000);document.addEventListener('visibilitychange',syncTick);
 function gasStart(){showLogin('','loading');
   if(TOKEN){loadData();return}
@@ -791,7 +804,7 @@ function drawTop(){
   $('#roleSel').value=ROLE;
   if(GAS){$('.role').style.display=ME&&ME.role==='Ban điều hành'?'':'none';$('#acctBtn').hidden=false}
   $('#liveTxt').textContent=GAS&&ME&&ME.role!=='Ban điều hành'&&!me()?ME.name+' · '+ME.role:isAdmin()?DB.groups.length+' nhóm · '+DB.members.length+' thành viên':'Đang xem: '+G((me()||{}).group).name;
-  drawBell();
+  drawBell();drawOn();
 }
 
 /* ---------- bản đồ ---------- */
@@ -1579,6 +1592,7 @@ const byG=ks=>UI.mg?ks.filter(s=>s.group===UI.mg):ks;
 const MV={
 'm-home':{t:'Trang chủ',r(){const ks=mKids(),q=curQ(),pd=sum(ks,s=>Math.min(s.level/4,paidR(s,q.id))),due=sum(ks,s=>s.level/4),rp=ks.filter(s=>s.rep[PERIOD]).length,ev=ks.filter(s=>s.evals[NEXT]).length,al=ks.filter(s=>alerts(s).length).length,d=dueItems(),n=myNotices().slice(0,2),w=vis().filter(s=>s.st==='Đề cử'||s.st==='Xác minh').length;
   return `<div class="mhead"><h2>Tình hình<br>${esc(mScope())}</h2><a class="mp" href="#m-bc">Xem báo cáo</a></div>
+  <button class="mp mon" id="mOn" data-act="online" aria-haspopup="dialog">${mOnBtn()}</button>
   <div class="mc"><h3>Tiến độ ${esc(RNAME[q.id])}</h3><p class="mbig"><strong>${ks.length}</strong>cháu đang hỗ trợ</p>${mrow('Đã trao '+RNAME[q.id],pc(pd,due),'lime','','#m-hb')}${mrow('Báo cáo HK I',pc(rp,ks.length),'cyan','h','#m-bc')}${mrow('Đánh giá gia hạn',pc(ev,ks.length),'pur','d','#danh-gia')}${mrow('Có cảnh báo',pc(al,ks.length),'pink','s','#m-chau')}</div>
   <div class="ntc">${d.slice(0,3).map(mDue).join('')}${isAdmin()&&w?`<a class="nt" href="#cho-duyet" style="text-decoration:none;color:inherit"><b>Duyệt</b><div><span class="note">Hồ sơ đề cử</span><strong style="font-weight:500">${w} hồ sơ chờ duyệt</strong></div></a>`:''}${n.map(x=>`<a class="nt" href="#m-tb" style="text-decoration:none;color:inherit"><b>Thông báo</b><div><span class="note">${esc(x.by||'Ban điều hành')} · ${dmy(String(x.at).slice(0,10))}</span><strong style="font-weight:500">${esc(x.title)}</strong></div></a>`).join('')}</div>
   ${d.length>3?`<a class="mp" style="width:100%" href="#m-tb">Xem ${d.length} nhắc hạn</a>`:''}`}},
@@ -1676,7 +1690,7 @@ function fxAfter(mb,k,old){const r=fxRoot(mb),same=k===FXK,tab=FXT;FXK=k;FXT=fal
 document.addEventListener('click',e=>{FXT=!!e.target.closest('.tabs button,.mtabs button,.mchips button,.round,.pager button')},true);
 function render(){if(!DB)return;const mb=mob(),fk=(mb?'m:'+mroute():'d:'+route()),fo=fxBefore(mb,fk),dc=document.documentElement.classList;if(dc.contains('mob')!==mb){dc.toggle('mob',mb);applyTheme()}drawNav();drawTop();const r=route();if(mb){$('#view').innerHTML='';drawMob();drawBell()}else try{$('#mob').innerHTML='';$('#view').innerHTML=VIEWS[r]()}catch(err){console.error(err);$('#view').innerHTML=`<div class="card"><b>Không hiển thị được trang này</b><p class="note">${esc(err&&err.message)}</p></div>`}document.title='Quỹ Trăng Xanh';if(MODAL)openModal(MODAL.t,MODAL.id,MODAL.x,true);if(DRAWER)openDrawer(DRAWER,true);if((mb?mroute():r)===(mb?'m-tb':'thong-bao'))openedNoti();fxAfter(mb,fk,fo)}
 function openModal(t,id,x,keep){if(keep)keepDraft();MODAL={t,id,x,back:keep&&MODAL?MODAL.back:undefined};const s=S(id);let h='',narrow=true;
-  if(t==='stu'){h=stuModal(s);narrow=false}else if(t==='report')h=reportForm(s,x);else if(t==='eval')h=evalForm(s);else if(t==='evalm'){h=evManyForm();narrow=false}else if(t==='pay')h=payForm(s,x);else if(t==='transfer')h=transferForm(s);
+  if(t==='stu'){h=stuModal(s);narrow=false}else if(t==='report')h=reportForm(s,x);else if(t==='online')h=onForm();else if(t==='eval')h=evalForm(s);else if(t==='evalm'){h=evManyForm();narrow=false}else if(t==='pay')h=payForm(s,x);else if(t==='transfer')h=transferForm(s);
   else if(t==='edit'){h=`<button class="ibtn x" data-act="close" aria-label="Đóng">${ic('x')}</button><h2>Sửa hồ sơ ${esc(s.code)}</h2>`+stuForm(s);narrow=false}
   else if(t==='tt'){h=ttDocModal(getProp(id));narrow=false}
   else if(t==='ttedit')h=ttEditForm(getProp(id));
@@ -1751,6 +1765,7 @@ document.addEventListener('click',e=>{
    case 'repFiles':{const s=S(id);openModal('confirm','',`<button class="ibtn x" data-act="close" aria-label="Đóng">${ic('x')}</button><h2>File kèm báo cáo</h2><div class="nm note nmh">${avt('s',s)}<div>${esc(s.code)} · ${esc(s.name)}</div></div><div class="acts">${repFiles(s).map(fchip).join('')}</div>`);break}
    case 'phPick':PHPICK={k:el.dataset.k,id};$('#phIn').value='';$('#phIn').click();break;
    case 'phDel':if(!id){NEWPH=null;paintPh()}else if((phObj(el.dataset.k,id)||{}).photo)putPhoto(el.dataset.k,id,null);else toast('Chưa có ảnh để gỡ');break;
+   case 'online':openModal('online','');beat();break;
    case 'refresh':if(!document.documentElement.classList.contains('syncing'))syncNow(true);break;
    case 'bell':if($('#bpop').hidden)bellOpen(el);else bellClose();break;
    case 'bellGo':bellGo(el.dataset.k);break;
