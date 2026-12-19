@@ -330,6 +330,7 @@ button.chip{cursor:pointer;color:inherit;font:inherit;font-size:13px}button.chip
 #mob .mfull{margin:0}#mob .mfull .head h1{font-size:24px;font-weight:400}#mob .mfull>.head:first-child{margin-top:0}#mob .kpis,#mob .grid2,#mob .gcards{grid-template-columns:minmax(0,1fr)}
 /* ---------- hiệu ứng: chỉ chạy khi đổi trang / đổi số liệu; tắt theo cài đặt máy hoặc trong Tài khoản ---------- */
 .kpi strong,.mbig strong,.mhuge strong,.round strong,.mrow>b,td.n,.brow,.mlr{font-variant-numeric:tabular-nums}
+@keyframes spin{to{transform:rotate(360deg)}}.syncing [data-act=refresh] svg{animation:spin .8s linear infinite}@media(prefers-reduced-motion:reduce){.syncing [data-act=refresh]{opacity:.5}.syncing [data-act=refresh] svg{animation:none}}
 @keyframes fxUp{from{opacity:0;transform:translateY(14px)}}
 @keyframes fxRow{from{opacity:0;transform:translateX(-8px)}}
 @keyframes fxFade{from{opacity:0}}
@@ -380,6 +381,7 @@ button.chip{cursor:pointer;color:inherit;font:inherit;font-size:13px}button.chip
       <div class="live"><span class="dot"></span><span id="liveTxt">14 nhóm đang hoạt động</span></div>
       <label class="role"><svg class="i" viewBox="0 0 24 24"><path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-7 8-7s8 3 8 7"/></svg><select id="roleSel" aria-label="Đăng nhập với vai trò"></select></label>
       <button class="ibtn" id="themeBtn" data-act="theme" aria-label="Chuyển giao diện sáng / tối"></button>
+      <button class="ibtn" data-act="refresh" aria-label="Làm mới dữ liệu" title="Làm mới dữ liệu"><svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.7M20 3.5v5.2h-5.2"/></svg></button>
       <button class="ibtn" data-act="viewM" data-v="mob" aria-label="Xem giao diện mobile" title="Xem giao diện mobile"><svg class="i" viewBox="0 0 24 24"><path d="M7 3h10v18H7zM11 18h2"/></svg></button>
       <button class="ibtn" id="acctBtn" data-act="acct" aria-label="Tài khoản" hidden><svg class="i" viewBox="0 0 24 24"><path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-7 8-7s8 3 8 7"/></svg></button>
       <button class="ibtn bell" data-act="bell" aria-label="Thông báo" aria-haspopup="dialog"><svg class="i" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="badge-n" id="bellN"></span></button>
@@ -411,7 +413,7 @@ const now=new Date();
 const TODAY=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
 const ini=n=>n.split(' ').slice(-2).map(w=>w[0]).join('');
 
-const I={grid:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',kid:'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 21c0-4 3-7 7-7s7 3 7 7',book:'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7M8 11h5',gift:'M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z',doc:'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',users:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14c2 .7 3.5 2.8 3.5 6',heart:'M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z',plus:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8 12h8',chev:'M9 6l6 6-6 6',x:'M6 6l12 12M18 6L6 18',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',clip:'M20 11l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.5 3.5 0 0 1 5 5L10 17a2 2 0 0 1-3-3l7.5-7.5',map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15',coin:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 9.5c0-1.2 1.3-2 3-2s3 .8 3 2-1.3 1.8-3 2.2-3 1-3 2.3 1.3 2 3 2 3-.8 3-2M12 6v1.5M12 16.5V18',star:'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',copy:'M8 8h11v13H8zM5 16H4V3h11v1',list:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',shield:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',up:'M12 19V5M5 12l7-7 7 7',image:'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9.5a1.5 1.5 0 1 0 0-.01',check:'M5 12l5 5 9-10',moon:'M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z',sun:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',bank:'M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18',bell:'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',chart:'M4 4h16v16H4zM8.5 16v-4M12 16V8M15.500 16v-6',apps:'M4 4h6v6H4zM4 14h6v6H4zM14 14h6v6h-6zM17 4v6M14 7h6',left:'M15 6l-6 6 6 6',card:'M3 5h18v14H3zM8 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5 16c0-2 1.3-3 3-3s3 1 3 3M14 10h4M14 14h4',home:'M3 11l9-7 9 7M5.5 9.5V20h13V9.5M10 20v-6h4v6',pen:'M4 20h16M6 16l1-4 9-9 3 3-9 9z',school:'M2 9l10-5 10 5-10 5zM6 11v5c3 2.5 9 2.5 12 0v-5'};
+const I={refresh:'M20 12a8 8 0 1 1-2.34-5.66L20 8.7M20 3.5v5.2h-5.2',grid:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',kid:'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 21c0-4 3-7 7-7s7 3 7 7',book:'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7M8 11h5',gift:'M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z',doc:'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',users:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14c2 .7 3.5 2.8 3.5 6',heart:'M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z',plus:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8 12h8',chev:'M9 6l6 6-6 6',x:'M6 6l12 12M18 6L6 18',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',clip:'M20 11l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.5 3.5 0 0 1 5 5L10 17a2 2 0 0 1-3-3l7.5-7.5',map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15',coin:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 9.5c0-1.2 1.3-2 3-2s3 .8 3 2-1.3 1.8-3 2.2-3 1-3 2.3 1.3 2 3 2 3-.8 3-2M12 6v1.5M12 16.5V18',star:'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',copy:'M8 8h11v13H8zM5 16H4V3h11v1',list:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',shield:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',up:'M12 19V5M5 12l7-7 7 7',image:'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9.5a1.5 1.5 0 1 0 0-.01',check:'M5 12l5 5 9-10',moon:'M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z',sun:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',bank:'M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18',bell:'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',chart:'M4 4h16v16H4zM8.5 16v-4M12 16V8M15.500 16v-6',apps:'M4 4h6v6H4zM4 14h6v6H4zM14 14h6v6h-6zM17 4v6M14 7h6',left:'M15 6l-6 6 6 6',card:'M3 5h18v14H3zM8 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5 16c0-2 1.3-3 3-3s3 1 3 3M14 10h4M14 14h4',home:'M3 11l9-7 9 7M5.5 9.5V20h13V9.5M10 20v-6h4v6',pen:'M4 20h16M6 16l1-4 9-9 3 3-9 9z',school:'M2 9l10-5 10 5-10 5zM6 11v5c3 2.5 9 2.5 12 0v-5'};
 const ic=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`;
 
 /* ---------- cấu hình năm học & đợt trao ---------- */
@@ -600,7 +602,7 @@ function save(){if(GAS){queueSync();return}try{localStorage.setItem(LS,JSON.stri
 /* ======== Google Apps Script: dữ liệu trên Sheet, file trên Drive ======== */
 /* API: địa chỉ máy chủ khi giao diện chạy ngoài Apps Script (docs/config.js) */
 const API=String(window.QTX_API||''),GASRUN=!!(window.google&&google.script&&google.script.run),GAS=GASRUN||!!API;
-let TOKEN='',ME=null,SNAP={},SYNC=null,FLUSHP=null,LASTPW='';
+let VER='',SEQ=0,SYAT=Date.now(),SYB=null;let TOKEN='',ME=null,SNAP={},SYNC=null,FLUSHP=null,LASTPW='';
 /* Bản web/app cài trên điện thoại giữ phiên khi đóng mở lại; máy chủ tự hết hạn phiên sau 6 giờ không dùng. */
 const TS={s:()=>API?localStorage:sessionStorage,get(){try{return this.s().getItem('qtx-t')||''}catch(e){return ''}},set(t){try{t?this.s().setItem('qtx-t',t):this.s().removeItem('qtx-t')}catch(e){}}};
 TOKEN=TS.get();
@@ -612,7 +614,7 @@ async function apiCall(fn,a){for(let n=0;;n++){let j=null;const c=new AbortContr
     if(n>=2||!RETRY.has(fn))throw new Error(NETERR);await new Promise(r=>setTimeout(r,800*(n+1)*(1+Math.random())))}}
 let NETN=0;const netBar=()=>setTimeout(()=>$('#net').classList.toggle('on',NETN>0),NETN>0?250:120);
 /* vạch chạy trên cùng khi đang tải / lưu; việc chạy ngầm thì không hiện */
-const rpc=(fn,...a)=>{const p=rpc0(fn,...a);if(!['getNotices','getPhotos','markSeen','boot'].includes(fn)){NETN++;netBar();const end=()=>{NETN--;netBar()};p.then(end,end)}return p};
+const rpc=(fn,...a)=>{const p=rpc0(fn,...a);if(!['syncDb','getNotices','getPhotos','markSeen','boot'].includes(fn)){NETN++;netBar();const end=()=>{NETN--;netBar()};p.then(end,end)}return p};
 const rpc0=(fn,...a)=>!GASRUN?apiCall(fn,a):new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a));
 const errMsg=e=>String(e&&e.message||e||'').replace(/^(Error|Exception|ScriptError):\s*/,'');
 const isSess=e=>errMsg(e).includes('SESSION');
@@ -628,7 +630,7 @@ async function flush(){
   if(!ch.length&&!dels.length)return;
   const sp=k=>{const i=k.indexOf('|');return[k.slice(0,i),k.slice(i+1)]};
   const changes=ch.map(k=>{const[kind,id]=sp(k);return{kind,id,obj:JSON.parse(cur[k])}}).concat(dels.map(k=>{const[kind,id]=sp(k);return{kind,id,obj:null}}));
-  FLUSHP=rpc('saveChanges',TOKEN,changes).then(r=>{
+  FLUSHP=rpc('saveChanges',TOKEN,changes).then(r=>{SEQ++;
     ch.forEach(k=>{if(!r.rejected.includes(k))SNAP[k]=cur[k]});dels.forEach(k=>{if(!r.rejected.includes(k))delete SNAP[k]});
     if(r.rejected.length){toast('Bạn không có quyền lưu '+r.rejected.length+' thay đổi. Đang tải lại dữ liệu…');loadData()}
   }).catch(e=>{if(isSess(e))showLogin('Phiên đăng nhập đã hết. Vui lòng đăng nhập lại; thay đổi chưa lưu sẽ được gửi lại sau khi đăng nhập.','login');else{toast('Chưa lưu được lên Sheet: '+errMsg(e)+'. App sẽ tự thử lại.');clearTimeout(RT);RT=setTimeout(()=>{if(!SYNC)flush()},2e4)}}).finally(()=>{FLUSHP=null});
@@ -652,9 +654,40 @@ function hideLogin(){$('#login').hidden=true;$('#lbody').innerHTML=''}
 function loadData(){if(!DB)showLogin('','loading');
   return rpc('loadAll',TOKEN).then(applyData)
   .catch(e=>{if(errMsg(e)===NETERR&&TOKEN){if(DB)toast(NETERR);else showLogin(NETERR,'retry');return}TOKEN='';TS.set('');showLogin(isSess(e)?'':'Không tải được dữ liệu: '+errMsg(e),'login')})}
-function applyData(r){{const d=r.db;ENT_A.forEach(k=>{d[k]=d[k]||[]});d.settings={...SET0,...(d.settings||{})};d.perm=d.perm||JSON.parse(JSON.stringify(PM0));d.cats={...gen().cats,...(d.cats||{})};d.v=4;
-    UI.since=undefined;UI.sawNoti='';DB=d;ME=r.me;ROLE=ME.role==='Ban điều hành'?'admin':ME.id;SNAP=entities(DB);hideLogin();render();
-    if(r.must)showLogin('','change');else LASTPW=''}}
+function normDb(d){ENT_A.forEach(k=>{d[k]=d[k]||[]});d.settings={...SET0,...(d.settings||{})};d.perm=d.perm||JSON.parse(JSON.stringify(PM0));d.cats={...gen().cats,...(d.cats||{})};d.v=4;return d}
+function applyData(r){UI.since=undefined;UI.sawNoti='';DB=normDb(r.db);ME=r.me;VER=r.v||'';SEQ++;SYAT=Date.now();ROLE=ME.role==='Ban điều hành'?'admin':ME.id;SNAP=entities(DB);hideLogin();render();
+    if(r.must)showLogin('','change');else LASTPW=''}
+/* ---------- làm mới: nút bấm và tự cập nhật ngầm mỗi 30 giây ---------- */
+const SYNC_MS=3e4;let LASTIN=0;['pointerdown','keydown','input'].forEach(t=>addEventListener(t,()=>{LASTIN=Date.now()},true));
+/* có ô đang nhập dở trên trang (khác giá trị lúc hiển thị)? Bỏ qua ô tìm kiếm, ô lọc, ô tích chọn cháu: app đã nhớ riêng */
+const pageDirty=()=>[...(mob()?$('#mob'):$('#view')).querySelectorAll('input,textarea,select')].some(e=>{if(e.closest('.filters,.rflt,.srch')||e.matches('.evt,.msel,[type=file]'))return false;if(e.tagName==='SELECT'){const o=[...e.options],d=o.findIndex(x=>x.defaultSelected);return o.length>0&&e.selectedIndex!==(d<0?0:d)}return /checkbox|radio/.test(e.type)?e.checked!==e.defaultChecked:e.value!==e.defaultValue});
+const syncBusy=()=>!!(MODAL||DRAWER||!$('#bpop').hidden||!$('#login').hidden||SYNC||FLUSHP||PEND||pageDirty()||unsaved());
+/* vẽ lại tại chỗ: giữ vị trí cuộn, con trỏ */
+function quietRender(){const x=scrollX,y=scrollY,a=document.activeElement,tw=()=>[...document.querySelectorAll('#view .tw,#mob .tw,#mob .mchips')],sl=tw().map(e=>e.scrollLeft);
+  const sel=a&&a.id?'#'+CSS.escape(a.id):a&&a.dataset&&a.dataset.act?'[data-act="'+CSS.escape(a.dataset.act)+'"]'+['id','v','k'].map(k=>a.dataset[k]!==undefined?`[data-${k}="${CSS.escape(a.dataset[k])}"]`:'').join(''):'';let p=null;try{p=[a.selectionStart,a.selectionEnd]}catch(e){}
+  render();tw().forEach((e,i)=>{if(sl[i])e.scrollLeft=sl[i]});window.scrollTo(x,y);
+  if(sel&&!a.isConnected){const n=document.querySelector((mob()?'#mob ':'#view ')+sel);if(n){n.focus({preventScroll:true});if(p&&p[0]!=null)try{n.setSelectionRange(...p)}catch(e){}}}}
+/* nhận bản mới từ máy chủ; trả về true nếu có thay đổi */
+function applySync(r){const d=normDb(r.db),n=entities(d),k=Object.keys(n),diff=k.length!==Object.keys(SNAP).length||k.some(x=>n[x]!==SNAP[x])||JSON.stringify(r.me)!==JSON.stringify(ME);VER=r.v||'';if(!diff)return false;
+  const ids=new Set(DB.notices.map(x=>x.id)),add=d.notices.filter(x=>!ids.has(x.id)),role=ME.role;DB=d;ME=r.me;SNAP=n;
+  if(ME.role!=='Ban điều hành')ROLE=ME.id;else if(role!==ME.role||ROLE!=='admin'&&!d.members.some(m=>m.id===ROLE))ROLE='admin';
+  if(UI.mg&&!visGroups().some(g=>g.id===UI.mg))UI.mg='';quietRender();if(add.length)toast('Thông báo mới: '+add[add.length-1].title);return true}
+async function syncNow(man){
+  if(SYB){if(man)await SYB.catch(()=>{});else return}
+  if(!GAS){if(man){render();toast('Đã làm mới')}return}
+  if(!DB||!TOKEN||!ME)return;
+  if(man){if(pageDirty()){toast('Hãy lưu nội dung đang nhập trước khi làm mới');return}clearTimeout(SYNC);SYNC=null;document.documentElement.classList.add('syncing')}
+  SYAT=Date.now();
+  const run=(async()=>{try{
+    if(man){await flush();if(unsaved()){toast('Còn thay đổi chưa lưu được lên Sheet, chưa thể làm mới');return}}
+    const q=SEQ,tk=TOKEN,r=await rpc('syncDb',TOKEN,VER,!!man);if(!DB||tk!==TOKEN)return;
+    /* vừa có thao tác khi đang tải: bỏ bản này, lần sau tải lại */
+    if(!r.same&&(q!==SEQ||syncBusy())){if(man)toast('Đang có nội dung nhập dở, app sẽ tự cập nhật sau');return}
+    const ch=!r.same&&applySync(r);if(man)toast(ch?'Đã cập nhật thay đổi mới':'Dữ liệu đang là bản mới nhất')
+  }catch(e){if(isSess(e))showLogin('Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.','login');else if(man)toast('Chưa làm mới được: '+errMsg(e))}finally{SYAT=Date.now();if(man)document.documentElement.classList.remove('syncing')}})();
+  SYB=run;try{await run}finally{SYB=null}}
+function syncTick(){if(GAS&&DB&&TOKEN&&ME&&!SYB&&!document.hidden&&navigator.onLine!==false&&Date.now()-SYAT>=SYNC_MS&&Date.now()-LASTIN>3000&&!syncBusy())syncNow()}
+setInterval(syncTick,2000);document.addEventListener('visibilitychange',syncTick);
 function gasStart(){showLogin('','loading');
   if(TOKEN){loadData();return}
   if(API){showLogin('','login');rpc('boot').then(b=>{if(b.setup)showLogin('Hệ thống chưa được thiết lập. Ban điều hành cần mở bản Google Apps Script lần đầu để đặt mật khẩu.','msg')}).catch(e=>{const x=$('#lerr');if(x)x.textContent=errMsg(e)});return}
@@ -1506,11 +1539,6 @@ function noticeForm(x){x=x||{};const to=x.to||[];return `<button class="ibtn x" 
   <label class="chk full"><input id="n-mail" type="checkbox"> Gửi kèm email cho người nhận</label><div class="form-acts full"><button type="button" class="btn" data-act="close">Huỷ</button><button class="btn lime" type="submit">Gửi thông báo</button></div></form>`}
 function remindText(k,gid,r){if(k==='grp'){const x=grQ(r),g=G(gid);return {to:[gid],title:`Nhắc nộp báo cáo ${x.name} – ${g.name}`,body:`Nhóm chưa nộp báo cáo ${x.name} (${x.range}). Hạn nộp ${dmy(x.end)}. Trưởng nhóm vào mục Báo cáo quý trên app để nộp.`}}const x=dueItems().find(d=>d.t===k&&d.g.id===gid&&d.q.id===r),g=G(gid);if(!x)return {to:[gid],title:'Nhắc '+g.name,body:''};
   return k==='pay'?{to:[gid],title:`Nhắc trao học bổng ${RNAME[r]} – ${g.name}`,body:`Nhóm còn ${x.n} cháu chưa nhận đủ học bổng ${RNAME[r]}, tổng ${money(x.a)}. Hạn trao ${dmy(x.q.due)}. Đề nghị trưởng nhóm sắp xếp trao và ghi nhận trên app.`}:{to:[gid],title:`Nhắc nộp báo cáo học tập ${x.p.t} – ${g.name}`,body:`Nhóm còn ${x.n} cháu chưa có báo cáo học tập ${x.p.t}. Hạn nộp ${dmy(repDue(x.p))}.`}}
-let NTL=Date.now();
-function pollNotices(){if(!GAS||!TOKEN||!DB||document.hidden||Date.now()-NTL<3e5)return;NTL=Date.now();
-  rpc('getNotices',TOKEN).then(list=>{const old=DB.notices.length,ids=new Set(DB.notices.map(n=>n.id)),add=list.filter(n=>!ids.has(n.id));if(SYNC||FLUSHP)return;DB.notices=list;Object.keys(SNAP).forEach(k=>{if(k.startsWith('notices|'))delete SNAP[k]});list.forEach(n=>SNAP['notices|'+n.id]=JSON.stringify(n));
-    if(add.length||list.length!==old){drawBell();if(add.length)toast('Thông báo mới: '+add[add.length-1].title);if(!MODAL&&['m-home','m-tb','thong-bao'].includes(mob()?mroute():route()))render()}}).catch(()=>{})}
-setInterval(pollNotices,6e4);document.addEventListener('visibilitychange',pollNotices);
 Object.assign(VIEWS,{'thong-bao'(){return `<div class="head"><div><h1>Thông báo</h1><p>Nhắc hạn trao học bổng, nộp báo cáo và thông báo từ Ban điều hành.</p></div>${isAdmin()?`<button class="btn lime" data-act="ntNew">${ic('plus')}Gửi thông báo</button>`:''}</div><div style="max-width:820px">${notiBody()}</div>`}});
 
 /* ---------- app mobile (dùng chung dữ liệu, quyền và form với bản web) ---------- */
@@ -1569,7 +1597,7 @@ const MV={
 };
 function drawMob(){const r=mroute(),v=MV[r],full=!v,back=full?'m-them':v.back,u=mWho(),C=full&&NAV.flatMap(p=>p.c).find(c=>c[0]===r);let body;
   try{if(full&&NAV.some(p=>p.admin&&p.c.some(c=>c[0]===r))&&!isAdmin())body=noAccess();else body=full?`<div class="mfull">${VIEWS[r]()}</div>`:v.r()}catch(err){console.error(err);body=`<div class="mc"><b>Không hiển thị được trang này</b><p class="note">${esc(err&&err.message)}</p></div>`}
-  $('#mob').innerHTML=`<header class="mtop">${back?`<a class="mi" href="#${back}" aria-label="Quay lại">${ic('left')}</a>`:''}<h1>${esc(full?(C?C[1]:''):v.t)}</h1><button class="mi bell" data-act="bell" aria-label="Thông báo" aria-haspopup="dialog">${ic('bell')}<span class="nd" id="mBell"></span></button><button class="mi" data-act="acct" aria-label="Tài khoản">${avt('u',u)}</button></header><main>${body}</main><div class="mfade"></div><nav class="mnav" aria-label="Danh mục chính">${MTAB.map(([h,l,i])=>`<a href="#${h}" class="${h===(full?'m-them':v.back||r)?'on':''}" aria-label="${l}" ${h===r?'aria-current="page"':''}>${ic(i)}<span>${l}</span></a>`).join('')}</nav>`}
+  $('#mob').innerHTML=`<header class="mtop">${back?`<a class="mi" href="#${back}" aria-label="Quay lại">${ic('left')}</a>`:''}<h1>${esc(full?(C?C[1]:''):v.t)}</h1><button class="mi" data-act="refresh" aria-label="Làm mới dữ liệu">${ic('refresh')}</button><button class="mi bell" data-act="bell" aria-label="Thông báo" aria-haspopup="dialog">${ic('bell')}<span class="nd" id="mBell"></span></button><button class="mi" data-act="acct" aria-label="Tài khoản">${avt('u',u)}</button></header><main>${body}</main><div class="mfade"></div><nav class="mnav" aria-label="Danh mục chính">${MTAB.map(([h,l,i])=>`<a href="#${h}" class="${h===(full?'m-them':v.back||r)?'on':''}" aria-label="${l}" ${h===r?'aria-current="page"':''}>${ic(i)}<span>${l}</span></a>`).join('')}</nav>`}
 mqMob.addEventListener('change',()=>{if(DB&&!VIEWM)render()});
 
 /* ---------- báo cáo quý của nhóm (BM07) ---------- */
@@ -1720,6 +1748,7 @@ document.addEventListener('click',e=>{
    case 'repFiles':{const s=S(id);openModal('confirm','',`<button class="ibtn x" data-act="close" aria-label="Đóng">${ic('x')}</button><h2>File kèm báo cáo</h2><p class="note">${esc(s.code)} · ${esc(s.name)}</p><div class="acts">${repFiles(s).map(fchip).join('')}</div>`);break}
    case 'phPick':PHPICK={k:el.dataset.k,id};$('#phIn').value='';$('#phIn').click();break;
    case 'phDel':if(!id){NEWPH=null;paintPh()}else if((phObj(el.dataset.k,id)||{}).photo)putPhoto(el.dataset.k,id,null);else toast('Chưa có ảnh để gỡ');break;
+   case 'refresh':if(!document.documentElement.classList.contains('syncing'))syncNow(true);break;
    case 'bell':if($('#bpop').hidden)bellOpen(el);else bellClose();break;
    case 'bellGo':bellGo(el.dataset.k);break;
    case 'ntNew':openModal('notice','');break;
