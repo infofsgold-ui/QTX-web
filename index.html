@@ -380,7 +380,7 @@ const ROUNDS=[
 const QS=ROUNDS.filter(r=>!r.bonus);
 const RNAME={Q1:'Quý I',Q2:'Quý II',Q3:'Quý III',Q4:'Quý IV',R3:'Thưởng',DX:'Đột xuất'};
 const PERIOD='HK1 2026-2027', NEXT='2027-2028';
-const SET0={fund:'Quỹ học bổng Trăng Xanh',year:'2026-2027',autoPromote:true,endAt12:true,remindDays:14,mailRemind:false,promoteDate:'2027-09-01',rep1:'2027-01-15',rep2:'2027-06-15',bonus:1e6,thrOk:75,thrCond:60,alertO:15,alertR:30,promoted:'',sponsorOrg:'Công ty Cổ phần Tập đoàn Bách Việt',basis:'Căn cứ Quy chế tổ chức và hoạt động Quỹ Thiện Nguyện Trăng Xanh sửa đổi ngày 20/02/2023;\nCăn cứ Chức năng nhiệm vụ của Ban Điều hành Quỹ Trăng Xanh;\nCăn cứ tình hình khảo sát thực tế.',plan:'Trao trực tiếp tại nhà vào đợt trao học bổng cuối cùng của giai đoạn tài trợ, để đánh giá lại việc học tập của các cháu và xem hoàn cảnh gia đình có đủ điều kiện nuôi dạy các cháu không.\nCác đợt còn lại, nhóm đến trực tiếp trường trao học bổng và trao đổi với thầy cô về kết quả học tập, đời sống tinh thần của các cháu.'};
+const SET0={fund:'Quỹ học bổng Trăng Xanh',year:'2026-2027',autoPromote:true,endAt12:true,remindDays:14,autoNotice:true,autoDays:15,mailRemind:false,promoteDate:'2027-09-01',rep1:'2027-01-15',rep2:'2027-06-15',bonus:1e6,thrOk:75,thrCond:60,alertO:15,alertR:30,promoted:'',sponsorOrg:'Công ty Cổ phần Tập đoàn Bách Việt',basis:'Căn cứ Quy chế tổ chức và hoạt động Quỹ Thiện Nguyện Trăng Xanh sửa đổi ngày 20/02/2023;\nCăn cứ Chức năng nhiệm vụ của Ban Điều hành Quỹ Trăng Xanh;\nCăn cứ tình hình khảo sát thực tế.',plan:'Trao trực tiếp tại nhà vào đợt trao học bổng cuối cùng của giai đoạn tài trợ, để đánh giá lại việc học tập của các cháu và xem hoàn cảnh gia đình có đủ điều kiện nuôi dạy các cháu không.\nCác đợt còn lại, nhóm đến trực tiếp trường trao học bổng và trao đổi với thầy cô về kết quả học tập, đời sống tinh thần của các cháu.'};
 const ST=()=>(DB&&DB.settings)||SET0;
 const CYCLES=['2026-2027','2027-2028'];
 const STAGES=['Đề cử','Xác minh','Đang hỗ trợ','Tạm dừng','Kết thúc HB','Tốt nghiệp','Không duyệt'];
@@ -848,6 +848,8 @@ Object.assign(VIEWS,{
    <label class="full chk" style="flex-direction:row"><input id="s-auto" data-s="autoPromote" type="checkbox" ${t.autoPromote?'checked':''}> Tự động lên lớp cho tất cả các cháu mỗi năm</label>
    <label class="full chk" style="flex-direction:row"><input id="s-end12" data-s="endAt12" type="checkbox" ${t.endAt12!==false?'checked':''}> Tự động kết thúc học bổng khi cháu hoàn thành lớp 12 (vẫn chọn tiếp tục lên Đại học được cho từng cháu)</label>
    <label>Nhắc hạn trao và nộp báo cáo trước (ngày)<input id="s-remind" data-s="remindDays" type="number" min="1" max="60" value="${+t.remindDays||14}"></label>
+   <label class="full chk" style="flex-direction:row"><input id="s-anote" data-s="autoNotice" type="checkbox" ${t.autoNotice!==false?'checked':''}> Tự động gửi thông báo mỗi quý: chuẩn bị trao học bổng quý tiếp theo và nộp báo cáo nhóm</label>
+   <label>Gửi thông báo quý trước (ngày)<input id="s-adays" data-s="autoDays" type="number" min="1" max="60" required value="${+t.autoDays||15}"></label>
    <label>Ngày tự động lên lớp<input id="s-pdate" data-s="promoteDate" type="date" value="${t.promoteDate}"></label>
    <label>Năm học hiện tại<input id="s-year" data-s="year" type="text" value="${esc(t.year)}"></label>
    <label>Hạn báo cáo học kỳ I<input id="s-rep1" data-s="rep1" type="date" value="${t.rep1}"></label>
@@ -1322,6 +1324,24 @@ async function putPhoto(k,id,ph){const o=phObj(k,id);if(!o)return;const mem=k===
   catch(e){toast(isSess(e)?'Phiên đăng nhập đã hết, hãy đăng nhập lại':'Chưa lưu được ảnh: '+errMsg(e))}}
 
 /* ---------- thông báo & nhắc hạn ---------- */
+/* Thông báo tự động mỗi quý – giữ giống hệt autoList trong gas/Code.js */
+function autoList(today, days) {
+  var p2 = function (x) { return (x < 10 ? '0' : '') + x; }, vn = function (d) { return d.split('-').reverse().join('/'); };
+  var y = +today.slice(0, 4), m = +today.slice(5, 7), sm = Math.floor((m - 1) / 3) * 3 + 4, sy = y; if (sm > 12) { sm = 1; sy++; }
+  var iso = function (d) { return d.toISOString().slice(0, 10); }, start = sy + '-' + p2(sm) + '-01', end = iso(new Date(Date.UTC(sy, sm - 1, 0))), nextEnd = iso(new Date(Date.UTC(sy, sm + 2, 0)));
+  if (Math.round((Date.parse(start + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 864e5) > days) return [];
+  var N = { 1: 'Quý III', 4: 'Quý IV', 7: 'Quý I', 10: 'Quý II' }, cm = sm === 1 ? 10 : sm - 3, nq = N[sm], cq = N[cm], tag = start.slice(0, 7);
+  return [
+    { id: 'TB-HB-' + tag, auto: 'pay', due: start, end: nextEnd, to: 'all', aud: 'lead', by: 'Nhắc tự động', title: 'Chuẩn bị trao học bổng ' + nq + ' (bắt đầu ' + vn(start) + ')',
+      body: nq + ' (tháng ' + sm + '–' + (sm + 2) + '/' + sy + ') là quý tiếp theo phải trao học bổng. Các nhóm rà soát danh sách cháu, người nhận và tài khoản, lên lịch trao và ghi nhận trên app. Hạn trao xong: ' + vn(nextEnd) + '.' },
+    { id: 'TB-BC-' + tag, auto: 'rep', due: end, to: 'all', aud: 'lead', by: 'Nhắc tự động', title: 'Nộp báo cáo nhóm ' + cq + ' (hạn ' + vn(end) + ')',
+      body: 'Mỗi nhóm báo cáo 1 lần mỗi quý. Báo cáo ' + cq + ' (tháng ' + cm + '–' + (cm + 2) + '/' + (sm === 1 ? sy - 1 : sy) + ') theo mẫu BM07: hoạt động của nhóm, số cháu đã nhận học bổng, tình hình học tập và đời sống của các cháu. Hạn gửi Ban điều hành: ' + vn(end) + '.' }];
+}
+/* bản xem thử: tự tạo tại chỗ; bản thật do máy chủ tạo */
+function autoLocal(){const t=DB.settings;if(GAS||t.autoNotice===false)return;t.autoDone=t.autoDone||[];autoList(TODAY,+t.autoDays||15).filter(n=>!t.autoDone.includes(n.id)).forEach(n=>{DB.notices.push({...n,at:nowTxt()});t.autoDone.push(n.id)})}
+/* số liệu tính theo phạm vi người xem, luôn mới */
+function autoInfo(n){if(!n.auto)return '';const d=daysTo(n.due),act=vis().filter(active);if(n.auto==='rep')return d<0?'Đã hết hạn nộp':leftTxt(d);
+  const q=QS.find(x=>x.due===n.end),un=q?act.filter(s=>paidR(s,q.id)<s.level/4):[];return (d>0?'Còn '+d+' ngày đến quý mới':'Đang trong kỳ trao')+(q?un.length?` · ${un.length} cháu cần trao, tổng ${money(sum(un,s=>s.level/4-paidR(s,q.id)))}`:' · đã trao đủ':'')}
 const daysTo=d=>Math.round((Date.parse(d+'T00:00:00Z')-Date.parse(TODAY+'T00:00:00Z'))/864e5);
 const nowTxt=()=>{const d=new Date(),p=x=>String(x).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())};
 const leftTxt=d=>d<0?'Quá hạn '+-d+' ngày':d===0?'Hết hạn hôm nay':'Còn '+d+' ngày';
@@ -1332,14 +1352,14 @@ function dueItems(){if(curRole()==='Nhà tài trợ')return [];const by={},out=[
   return out.sort((a,b)=>a.d-b.d||b.n-a.n)}
 const seenAt=()=>{const u=GAS?ME:(curU()||DB.users.find(u=>u.role==='Ban điều hành'));return u&&u.seen||''};
 function myNotices(){const a=(DB.notices||[]).slice().sort((x,y)=>String(y.at).localeCompare(String(x.at)));if(isAdmin())return a;const r=(me()||{}).role||curRole(),gs=visGroups().map(g=>g.id);return a.filter(n=>(n.aud!=='lead'||r==='Trưởng nhóm')&&(n.to==='all'||((r==='Trưởng nhóm'||r==='Thành viên')&&n.to.some(g=>gs.includes(g)))))}
-function notiCount(){const s=seenAt();return myNotices().filter(n=>n.at>s&&!isAdmin()).length+(s.slice(0,10)<TODAY?dueItems().length:0)}
+function notiCount(){const s=seenAt();return myNotices().filter(n=>n.at>s&&(n.auto||!isAdmin())).length+(s.slice(0,10)<TODAY?dueItems().length:0)}
 const dueTitle=x=>x.t==='pay'?`${x.g.name}: ${x.n} cháu chưa nhận đủ ${RNAME[x.q.id]}`:`${x.g.name}: ${x.n} cháu chưa có báo cáo học kỳ I`;
 function dueHTML(x){return `<div class="nt ${x.d<=3?'r':'o'}"><b>${leftTxt(x.d)}</b><div><strong>${esc(dueTitle(x))}</strong><p class="note">${x.t==='pay'?'Hạn trao '+dmy(x.q.due)+' · còn phải trao '+money(x.a):'Hạn nộp '+dmy(ST().rep1)}</p><div class="acts"><button class="btn sm" data-act="dueGo" data-k="${x.t}" data-id="${esc(x.g.id)}" data-r="${x.q?x.q.id:''}">${x.t==='pay'?'Xem danh sách':'Xem báo cáo'}</button>${isAdmin()?`<button class="btn sm" data-act="remind" data-k="${x.t}" data-id="${esc(x.g.id)}" data-r="${x.q?x.q.id:''}">Nhắc nhóm</button>`:''}</div></div></div>`}
-function noticeHTML(n,since){const gs=n.to==='all'?'Tất cả nhóm':n.to.map(g=>G(g).name).join(', ');return `<div class="nt ${n.at>since&&!isAdmin()?'new':''}"><b>${esc(dmy(String(n.at).slice(0,10)).slice(0,5))}<br>${esc(String(n.at).slice(11,16))}</b><div><strong>${esc(n.title)}</strong>${n.body?`<p>${esc(n.body)}</p>`:''}<p class="note">${esc(n.by||'Ban điều hành')}${isAdmin()?' → '+esc(gs)+(n.aud==='lead'?' · chỉ trưởng nhóm':''):''}</p>${isAdmin()?`<div class="acts"><button class="btn sm" data-act="ntDel" data-id="${esc(n.id)}">Xoá</button></div>`:''}</div></div>`}
+function noticeHTML(n,since){const gs=n.to==='all'?'Tất cả nhóm':n.to.map(g=>G(g).name).join(', ');return `<div class="nt ${n.at>since&&(n.auto||!isAdmin())?'new':''}"><b>${esc(dmy(String(n.at).slice(0,10)).slice(0,5))}<br>${esc(String(n.at).slice(11,16))}</b><div><strong>${esc(n.title)}</strong>${n.body?`<p>${esc(n.body)}</p>`:''}${n.auto?`<p><b>${esc(autoInfo(n))}</b></p>`:''}<p class="note">${esc(n.by||'Ban điều hành')}${isAdmin()?' → '+esc(gs)+(n.aud==='lead'?' · chỉ trưởng nhóm':''):''}</p>${isAdmin()?`<div class="acts"><button class="btn sm" data-act="ntDel" data-id="${esc(n.id)}">Xoá</button></div>`:''}</div></div>`}
 function notiBody(){const due=dueItems(),ns=myNotices(),since=UI.since??seenAt(),on=ST().mailRemind===true;
   return `<h2>Nhắc hạn (${due.length})</h2><div class="ntc" style="margin-bottom:24px">${due.map(dueHTML).join('')||`<p class="note">Không có nhóm nào đến hạn trong ${+ST().remindDays||14} ngày tới.</p>`}</div>
-  <h2>Thông báo từ Ban điều hành</h2><div class="ntc">${ns.map(n=>noticeHTML(n,since)).join('')||'<p class="note">Chưa có thông báo nào.</p>'}</div>
-  ${isAdmin()?`<div class="card" style="margin-top:22px"><b>Email nhắc hạn trao học bổng: ${on?'đang bật':'đang tắt'}</b><p class="note">Mỗi sáng, trưởng nhóm còn cháu chưa nhận đủ sẽ nhận email khi còn 14, 7, 3, 1 ngày, đúng hạn, và mỗi 7 ngày nếu quá hạn.</p><button class="btn ${on?'':'lime'}" data-act="dailyMail" data-v="${on?'':'1'}">${on?'Tắt email nhắc hạn':'Bật email nhắc hạn'}</button></div>`:''}`}
+  <h2>Thông báo</h2><div class="ntc">${ns.map(n=>noticeHTML(n,since)).join('')||'<p class="note">Chưa có thông báo nào.</p>'}</div>
+  ${isAdmin()?`<div class="card" style="margin-top:22px"><b>Thông báo tự động mỗi quý: ${ST().autoNotice===false?'đang tắt':'đang bật'}</b><p class="note">Trước quý tiếp theo ${+ST().autoDays||15} ngày, app tự gửi trưởng nhóm hai thông báo: chuẩn bị trao học bổng quý tới và nộp báo cáo nhóm của quý này.</p><a class="btn" href="#cai-dat-nam-hoc">Cài đặt</a></div><div class="card" style="margin-top:14px"><b>Email nhắc hạn trao học bổng: ${on?'đang bật':'đang tắt'}</b><p class="note">Mỗi sáng, trưởng nhóm còn cháu chưa nhận đủ sẽ nhận email khi còn 14, 7, 3, 1 ngày, đúng hạn, và mỗi 7 ngày nếu quá hạn. Thông báo tự động mỗi quý cũng được gửi qua email khi mục này bật.</p><button class="btn ${on?'':'lime'}" data-act="dailyMail" data-v="${on?'':'1'}">${on?'Tắt email nhắc hạn':'Bật email nhắc hạn'}</button></div>`:''}`}
 function openedNoti(){if(UI.sawNoti===TODAY&&!myNotices().some(n=>n.at>seenAt()))return;UI.sawNoti=TODAY;const u=GAS?DB.users.find(x=>x.id===ME.id):(curU()||DB.users.find(u=>u.role==='Ban điều hành'));UI.since=seenAt();
   const put=t=>{if(!u)return;const key='users|'+u.id,same=GAS&&SNAP[key]===JSON.stringify(u);u.seen=t;if(GAS){ME.seen=t;if(same)SNAP[key]=JSON.stringify(u)}drawBell()};
   if(GAS)rpc('markSeen',TOKEN).then(put).catch(()=>{});else{put(nowTxt());save()}}
@@ -1550,7 +1570,7 @@ document.addEventListener('submit',e=>{
     if(!GAS){DB.notices.push({id:'TB-'+Date.now().toString(36),...n,at:nowTxt(),by:'Ban điều hành'});closeModal();commit('Đã gửi thông báo'+(mail?' (bản xem thử không gửi email)':''));return}
     b.disabled=true;b.textContent='Đang gửi…';rpc('sendNotice',TOKEN,n,mail).then(r=>{DB.notices.push(r.notice);SNAP['notices|'+r.notice.id]=JSON.stringify(r.notice);closeModal();render();toast('Đã gửi thông báo'+(mail?' và '+r.sent+'/'+r.total+' email':''))}).catch(x=>{b.disabled=false;b.textContent='Gửi thông báo';toast('Chưa gửi được: '+errMsg(x))})}
   else if(t==='display'){DB.settings.display=v('#s-display');commit('Đã lưu tên hiển thị')}
-  else if(t==='settings'){const S2=DB.settings;f.querySelectorAll('[data-s]').forEach(i=>{const k=i.dataset.s;S2[k]=i.type==='checkbox'?i.checked:i.type==='number'?+i.value:i.value});commit('Đã lưu cài đặt')}
+  else if(t==='settings'){const S2=DB.settings;f.querySelectorAll('[data-s]').forEach(i=>{const k=i.dataset.s;S2[k]=i.type==='checkbox'?i.checked:i.type==='number'?+i.value:i.value});autoLocal();commit('Đã lưu cài đặt')}
   else if(t==='transfer'){const nm=v('#t-m'),last=s.owners[s.owners.length-1];last.to=TODAY;s.owners.push({m:nm,st:s.st,from:TODAY,to:'',note:v('#t-n')});s.member=nm;s.group=M(nm).group;closeModal();commit('Đã chuyển cho '+M(nm).name)}
   else if(t==='stu'){
     const grade=+v('#a-grade'),grp=$('#a-group').value;
@@ -1614,7 +1634,7 @@ const themeObs=new MutationObserver(applyTheme);themeObs.observe(document.docume
 function start(d){applyTheme();if(GAS){gasStart();return}
   let saved=null;try{saved=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
   const src=(d&&d.db)?d:saved;
-  DB=src&&src.db&&src.db.v===4?src.db:gen();DB.notices=DB.notices||[];ROLE=src&&src.role||'admin';
+  DB=src&&src.db&&src.db.v===4?src.db:gen();DB.notices=DB.notices||[];ROLE=src&&src.role||'admin';autoLocal();
   if(ROLE!=='admin'&&!DB.members.some(m=>m.id===ROLE))ROLE='admin';
   window.claude?.hot?.snapshot?.(()=>({db:DB,role:ROLE}));
   render();
