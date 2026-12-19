@@ -1,6 +1,6 @@
 // Tự sinh bởi build.mjs – không sửa tay.
 // Lưu sẵn giao diện để mở tức thì và mở được khi mạng yếu. KHÔNG lưu dữ liệu các cháu.
-const V = 'qtx-4a1e964e696e', FONTS = 'qtx-lib-1';
+const V = 'qtx-8556d0be7e58', FONTS = 'qtx-lib-1';
 const FILES = ["index.html","config.js","manifest.webmanifest","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png","icons/apple-touch-icon.png"];
 const LIBS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
