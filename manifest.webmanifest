@@ -1,0 +1,17 @@
+{
+  "name": "Quỹ Trăng Xanh",
+  "short_name": "Trăng Xanh",
+  "description": "Quản lý học bổng Quỹ Trăng Xanh",
+  "lang": "vi",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f4ea",
+  "theme_color": "#f5f4ea",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
