@@ -280,6 +280,9 @@ button.chip{cursor:pointer;color:inherit;font:inherit;font-size:13px}button.chip
 .ntc{display:grid;gap:10px}.nt{display:grid;grid-template-columns:92px minmax(0,1fr);border:1px solid var(--ln);background:var(--pn2);border-radius:16px;padding:5px;align-items:stretch}
 .nt>b{display:grid;place-items:center;text-align:center;font-size:13px;font-weight:600;color:var(--acc);padding:4px}.nt.r>b{color:var(--red)}.nt.o>b{color:var(--org)}
 .nt>div{background:var(--cell);border-radius:12px;padding:12px 14px;display:grid;gap:4px}.nt p{margin:0;white-space:pre-line;overflow-wrap:anywhere}.nt .acts{margin:4px 0 0}.nt.new>div{box-shadow:inset 3px 0 0 var(--acc)}
+.rfs{display:grid;gap:8px;margin:0;padding:0;list-style:none}.rfs li{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;border:1px solid var(--ln);border-radius:12px;padding:6px 8px 6px 6px;background:var(--cell)}
+.rft{width:48px;height:48px;border-radius:8px;overflow:hidden;display:grid;place-items:center;background:var(--av);color:var(--acc);font-size:11px;font-weight:700}.rft img{width:100%;height:100%;object-fit:cover}
+.rfn{min-width:0;overflow-wrap:anywhere;font-size:14px;line-height:1.35}.rfn small{display:block;color:var(--mut)}.rfn .bad{color:var(--red)}.rfs .ibtn{width:44px;height:44px}.linkb{appearance:none;border:0;background:none;padding:0;color:inherit;font:inherit;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 /* ---------- giao diện mobile ---------- */
 #mob{display:none}
 .mob .app{display:none}.mob #mob{display:block}
@@ -348,6 +351,7 @@ button.chip{cursor:pointer;color:inherit;font:inherit;font-size:13px}button.chip
 <div class="toast" id="toast"></div>
 <div class="login" id="login" hidden><div class="lbox"><div class="lh" id="lhead"></div><div id="lbody"></div></div></div>
 <input type="file" id="fileIn" hidden>
+<input type="file" id="rfIn" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" hidden>
 <input type="file" id="impIn" accept=".xlsx,.xls,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden>
 <input type="file" id="phIn" accept="image/*" hidden>
 <input type="file" id="logoIn" accept="image/png,image/jpeg,image/webp" hidden>
@@ -565,7 +569,7 @@ async function flush(){
   return FLUSHP}
 let RT=0;const unsaved=()=>{if(!DB||!TOKEN||!ME)return false;const c=entities(DB);return Object.keys(c).some(k=>c[k]!==SNAP[k])||Object.keys(SNAP).some(k=>!(k in c))};
 addEventListener('online',()=>{if(GAS&&DB&&TOKEN)flush()});
-addEventListener('beforeunload',e=>{if(GAS&&(SYNC||FLUSHP||unsaved())){e.preventDefault();e.returnValue=''}});
+addEventListener('beforeunload',e=>{if(GAS&&(SYNC||FLUSHP||RF&&RF.busy||unsaved())){e.preventDefault();e.returnValue=''}});
 function emptyDb(){const d=gen();ENT_A.forEach(k=>{if(k!=='users')d[k]=[]});d.users=d.users.filter(u=>u.role==='Ban điều hành');return d}
 function lhead(){$('#lhead').innerHTML=logoHTML(40)+`<b>${esc(DB?dispName():'Quỹ Trăng Xanh')}</b>`}
 function showLogin(msg,mode,cancel){const L=$('#login');L.hidden=false;lhead();const b=$('#lbody');const err=`<p class="err" id="lerr" role="alert">${esc(msg||'')}</p>`;
@@ -617,7 +621,7 @@ const backOf=()=>MODAL&&MODAL.t!=='confirm'?{t:MODAL.t,id:MODAL.id,back:MODAL.ba
 function gasOpen(fid){toast('Đang mở file…');rpc('getFile',TOKEN,fid).then(r=>{const drive=/^https:\/\/drive\.google\.com\//.test(r.url||'')?r.url:'';
   if(r.big){if(drive)window.open(drive,'_blank','noopener');else toast('File lớn hơn 10 MB, nhờ Ban điều hành mở trên Drive');return}
   const bin=atob(r.b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);const url=URL.createObjectURL(new Blob([u8],{type:r.mime}));
-  const link=drive?`<a class="btn" href="${esc(drive)}" target="_blank" rel="noopener">Mở trên Google Drive</a>`:'',img=/^image\//.test(r.mime),pdf=r.mime==='application/pdf',back=backOf();
+  const link=drive?`<a class="btn" href="${esc(drive)}" target="_blank" rel="noopener">Mở trên Google Drive</a>`:'',img=/^image\//.test(r.mime),pdf=r.mime==='application/pdf';keepDraft();const back=backOf();
   openModal('confirm','',`<button class="ibtn x" data-act="close" aria-label="Đóng">${ic('x')}</button><h2 style="padding-right:48px;overflow-wrap:anywhere">${esc(r.name)}</h2><div class="acts">${link}<a class="btn lime" href="${url}" download="${esc(r.name)}">Tải về</a></div>${img?`<img src="${url}" alt="${esc(r.name)}" style="max-width:100%;border-radius:12px;display:block">`:pdf?'<div class="pdfv"><p class="note">Đang hiển thị PDF…</p></div>':'<p class="note">Loại file này không xem trực tiếp được, hãy tải về để mở.</p>'}`);
   MODAL.back=back;if(img||pdf)$('#sheet').className='sheet';if(pdf)drawPdf($('#sheet .pdfv'),u8)}).catch(e=>toast(isSess(e)?'Phiên đăng nhập đã hết':'Không mở được file: '+errMsg(e)))}
 const fchip=f=>f.fid?`<button type="button" class="chip" data-act="fopen" data-f="${esc(f.fid)}">${ic('clip')}${esc(f.name)}</button>`:`<span class="chip">${ic('clip')}${esc(f.name)}</span>`;
@@ -753,7 +757,7 @@ dashboard(){
   return `<div class="head"><div><h1>Báo cáo học kỳ</h1><p>Kỳ báo cáo: <b>Học kỳ I năm học 2026–2027</b> · hạn nộp ${dmy(ST().rep1)}</p></div></div>
   <div class="card" style="margin-bottom:16px">${bar('Đã nộp báo cáo',done,ks.length,done+' / '+ks.length+' cháu')}</div>
   <div class="tabs">${[['all','Tất cả'],['no','Chưa nộp'],['yes','Đã nộp']].map(t=>`<button data-act="repF" data-v="${t[0]}" class="${UI.repF===t[0]?'on':''}">${t[1]}</button>`).join('')}</div>
-  ${paged(rows,'rep',r=>`<table class="stack"><thead><tr><th>Cháu</th><th>Nhóm</th><th class="n">ĐTB 2025–26</th><th class="n">ĐTB HK1</th><th>Xếp loại</th><th>Nhận xét</th><th></th></tr></thead><tbody>${r.map(s=>{const p=s.rep[PERIOD];return `<tr><td><a href="#" data-act="stu" data-id="${s.id}"><b>${esc(s.name)}</b></a><small>${esc(s.code)} · ${gradeTxt(s.grade)}</small></td><td>${esc(G(s.group).prov)}</td><td class="n">${s.gpa['2025-2026']??'—'}</td><td class="n">${p?`<b>${p.gpa}</b>${trend(s.gpa['2025-2026'],p.gpa)}`:'—'}</td><td>${p?`<span class="pill p-l">${rankOf(p.gpa)}</span>`:'<span class="pill p-m">Chưa nộp</span>'}</td><td>${p?esc(p.note):''}</td><td><button class="btn sm ${p?'':'lime'}" data-act="report" data-id="${s.id}">${p?'Sửa':'Nhập báo cáo'}</button></td></tr>`}).join('')}</tbody></table>`)}`},
+  ${paged(rows,'rep',r=>`<table class="stack"><thead><tr><th>Cháu</th><th>Nhóm</th><th class="n">ĐTB 2025–26</th><th class="n">ĐTB HK1</th><th>Xếp loại</th><th>Nhận xét</th><th></th></tr></thead><tbody>${r.map(s=>{const p=s.rep[PERIOD];return `<tr><td><a href="#" data-act="stu" data-id="${s.id}"><b>${esc(s.name)}</b></a><small>${esc(s.code)} · ${gradeTxt(s.grade)}</small></td><td>${esc(G(s.group).prov)}</td><td class="n">${s.gpa['2025-2026']??'—'}</td><td class="n">${p?`<b>${p.gpa}</b>${trend(s.gpa['2025-2026'],p.gpa)}`:'—'}</td><td>${p?`<span class="pill p-l">${rankOf(p.gpa)}</span>`:'<span class="pill p-m">Chưa nộp</span>'}</td><td>${p?esc(p.note):''}${repFiles(s).length?`<div style="margin-top:6px"><button class="chip" data-act="repFiles" data-id="${s.id}">${ic('clip')}${repFiles(s).length} file</button></div>`:''}</td><td><button class="btn sm ${p?'':'lime'}" data-act="report" data-id="${s.id}">${p?'Sửa':'Nhập báo cáo'}</button></td></tr>`}).join('')}</tbody></table>`)}`},
 'danh-gia'(){
   const cy=UI.cycle,ks=vis().filter(s=>cy==='2027-2028'?active(s):(s.evals[cy]||active(s)));
   const done=ks.filter(s=>s.evals[cy]);let rows=ks;if(UI.evF==='no')rows=ks.filter(s=>!s.evals[cy]);if(UI.evF==='yes')rows=done;
@@ -1019,7 +1023,7 @@ function stuModal(s){
   <div class="sec">Kết quả học tập</div>
   ${yrs.length?yrs.map(([y,v])=>`<div class="gpa"><span>${y.replace('-','–')}</span><div class="bar"><i style="width:${v*10}%;background:${v>=8?'var(--barfill)':v>=6.5?'var(--blu)':'var(--org)'}"></i></div><span><b>${v}</b> · ${rankOf(v)}</span></div>`).join(''):'<p class="note">Chưa có kết quả.</p>'}
   ${s.ach?`<p style="margin:6px 0 0">Thành tích: <span class="pill p-l">${esc(s.ach)}</span></p>`:''}
-  ${s.rep[PERIOD]?`<p class="note">Nhận xét HK1 (${esc(M(s.rep[PERIOD].by).name)}, ${dmy(s.rep[PERIOD].date)}): ${esc(s.rep[PERIOD].note)}</p>`:''}
+  ${s.rep[PERIOD]?`<p class="note">Nhận xét HK1 (${esc(M(s.rep[PERIOD].by).name)}, ${dmy(s.rep[PERIOD].date)}): ${esc(s.rep[PERIOD].note)}</p>${repFiles(s).length?`<div class="acts" style="margin:6px 0 14px">${repFiles(s).map(fchip).join('')}</div>`:''}`:''}
   <div class="sec">Lịch sử lớp học</div>
   <div class="tw"><table class="stack"><thead><tr><th>Năm học</th><th>Lớp</th><th>Trường</th><th>GV chủ nhiệm</th><th>Điện thoại GV</th></tr></thead><tbody>${(s.classHist||[]).slice().reverse().map(c=>`<tr><td>${c.year.replace('-','–')}</td><td>${gradeTxt(c.grade)}${c.cls?' · '+esc(c.cls):''}</td><td>${esc(c.school)||'<span style="color:var(--org)">Chờ cập nhật</span>'}</td><td>${esc(c.gv)||'<span style="color:var(--org)">Chờ cập nhật</span>'}</td><td>${esc(c.gvPhone)}</td></tr>`).join('')}</tbody></table></div>
   <div class="sec">Tiến độ học bổng 2026–2027 · trao theo quý</div>
@@ -1119,11 +1123,44 @@ function stuForm(s){
   <label class="full">Sở thích, ước mơ, khả năng, thành tích<textarea id="a-dream">${esc(e.dream)}</textarea></label>
   <label class="full">Mô tả hoàn cảnh, tinh thần học tập<textarea id="a-note">${esc(e.note)}</textarea></label>
   <div class="form-acts full">${s?'<button type="button" class="btn" data-act="close">Huỷ</button>':''}<button class="btn lime" type="submit">${s?'Lưu hồ sơ':'Gửi đề cử'}</button></div></form>`}
-function reportForm(s){const p=s.rep[PERIOD]||{};return `<button class="ibtn x" data-act="close" aria-label="Đóng">${ic('x')}</button><h2>Báo cáo học tập ${PERIOD.replace('-','–')}</h2><p class="note">${esc(s.code)} · ${esc(s.name)} · ${gradeTxt(s.grade)}, ${esc(s.school)}</p>
+/* File kèm báo cáo: RF giữ danh sách đang sửa; file mới chỉ tải lên khi bấm Lưu. */
+let RF=null;const RF_MAX=10*1024*1024,RF_N=20,RF_EXT=/\.(jpe?g|png|webp|gif|heic|heif|bmp|pdf|docx?|xlsx?)$/i;
+const isImg=f=>/^image\//.test(f.type||f.mime||'')||/\.(jpe?g|png|webp|gif|heic|heif|bmp)$/i.test(f.name);
+const extOf=n=>(String(n).match(/\.([a-z0-9]+)$/i)||['','FILE'])[1].toUpperCase();
+const sizeTxt=n=>n>=1048576?(n/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round((n||0)/1024))+' KB';
+function keepDraft(){if(RF&&MODAL&&MODAL.t==='report'&&MODAL.id===RF.sid&&$('#r-gpa')){RF.keep=true;RF.d={gpa:$('#r-gpa').value,cond:$('#r-cond').value,ach:$('#r-ach').value,date:$('#r-date').value,note:$('#r-note').value,en:$('#r-en').value}}}
+function rfList(){const l=RF.items;return l.length?`<ul class="rfs">${l.map((x,i)=>{const f=x.file||x.meta,nm=esc(f.name);return `<li><div class="rft">${x.url?`<img src="${x.url}" alt="">`:isImg(f)?ic('image'):esc(extOf(f.name).slice(0,4))}</div><div class="rfn">${x.meta&&x.meta.fid?`<button type="button" class="linkb" data-act="fopen" data-f="${esc(x.meta.fid)}">${nm}</button>`:nm}<small class="${x.err?'bad':''}">${x.err?esc(x.err):sizeTxt(f.size)+(x.meta?' · đã lưu':' · sẽ tải lên khi bấm Lưu')}</small></div><button type="button" class="ibtn" data-act="rfDel" data-i="${i}" aria-label="Bỏ file ${nm}">${ic('x')}</button></li>`}).join('')}</ul>`:'<p class="note" style="margin:0">Chưa có file nào.</p>'}
+function rfDraw(){const b=$('#rfBox');if(b)b.innerHTML=rfList()}
+function rfAdd(files){const bad=[];for(const f of files){if(!isImg(f)&&!RF_EXT.test(f.name)){bad.push(f.name+': loại file không hỗ trợ');continue}if(f.size>RF_MAX){bad.push(f.name+': '+sizeTxt(f.size)+', vượt quá 10 MB');continue}if(!f.size){bad.push(f.name+': file rỗng');continue}
+    if(RF.items.some(x=>x.file&&x.file.name===f.name&&x.file.size===f.size&&x.file.lastModified===f.lastModified))continue;if(RF.items.length>=RF_N){bad.push('Mỗi báo cáo tối đa '+RF_N+' file');break}
+    RF.items.push({file:f,url:isImg(f)&&!/hei[cf]/i.test(f.name+f.type)?URL.createObjectURL(f):''})}
+  rfDraw();$('#rfErr').textContent=bad.length?'Chưa thêm được: '+bad.join('; '):''}
+const b64Of=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(new Error('Không đọc được file'));r.readAsDataURL(f)});
+/* Ảnh chụp điện thoại thường rất nặng: thu về tối đa 2400 px để tải nhanh, vẫn đọc rõ chữ. Không thu được thì gửi ảnh gốc. */
+async function rfPack(f){if(isImg(f)&&f.size>1.2e6&&!/gif/i.test(f.type)){const u=URL.createObjectURL(f);try{const i=new Image();i.src=u;await i.decode();const k=Math.min(1,2400/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);
+    const o=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));if(o&&o.size<f.size)return{name:f.name.replace(/\.[^.]+$/,'')+'.jpg',mime:'image/jpeg',b64:await b64Of(o)}}catch(e){}finally{URL.revokeObjectURL(u)}}
+  return{name:f.name,mime:f.type||'application/octet-stream',b64:await b64Of(f)}}
+async function saveReport(form,sid){const rf=RF,v=i=>$(i).value.trim(),val={gpa:+v('#r-gpa'),cond:v('#r-cond'),ach:v('#r-ach'),note:v('#r-note'),date:v('#r-date')},en=+v('#r-en'),btn=form.querySelector('[type=submit]'),todo=rf.items.filter(x=>!x.meta);
+  if(rf.busy)return;
+  if(todo.length&&GAS){const open=()=>RF===rf&&MODAL&&MODAL.t==='report'&&MODAL.id===sid,s=S(sid);let done=0,sess=false;rf.busy=true;form.inert=true;const tell=()=>{btn.textContent='Đang tải file '+Math.min(done+1,todo.length)+'/'+todo.length+'…'};tell();
+    const one=async x=>{if(!open()||sess)return;try{const p=await rfPack(x.file),img=/^image\//.test(p.mime),who=s.code+' – '+s.name,kyt='Báo cáo '+PERIOD;const r=await rpc('uploadFile',TOKEN,{kind:img?'img':'tt',studentId:sid,path:img?[who,kyt]:['Hồ sơ các cháu',who,kyt],...p});x.meta={name:r.name,size:r.size,date:TODAY,fid:r.fid,mime:r.mime};x.err=''}catch(e){if(isSess(e))sess=true;x.err='Tải lên lỗi: '+(isSess(e)?'phiên đăng nhập đã hết':errMsg(e))}done++;if(open())tell()};
+    /* file đầu của mỗi loại tải trước để thư mục trên Drive chỉ được tạo một lần */
+    const q=todo.slice(),first=[q.find(x=>isImg(x.file)),q.find(x=>!isImg(x.file))].filter(Boolean);for(const x of first){q.splice(q.indexOf(x),1);await one(x)}
+    await Promise.all([0,1,2].map(async()=>{while(q.length)await one(q.shift())}));
+    rf.busy=false;if(!open()){toast('Đã dừng, báo cáo chưa được lưu');return}
+    form.inert=false;btn.textContent='Lưu báo cáo';rfDraw();const n=todo.filter(x=>!x.meta).length;
+    if(n){$('#rfErr').textContent=`Còn ${n} file chưa tải lên được nên báo cáo chưa lưu. Bấm Lưu báo cáo để thử lại, hoặc bỏ file đó.`;if(sess){keepDraft();showLogin('Phiên đăng nhập đã hết. Đăng nhập lại để lưu tiếp báo cáo.','login')}return}}
+  const s=S(sid);if(!s)return;const files=rf.items.map(x=>x.meta||{name:x.file.name,size:x.file.size,date:TODAY,mime:x.file.type});
+  s.rep[PERIOD]={...val,by:ROLE==='admin'?s.member:ROLE};if(files.length)s.rep[PERIOD].files=files;s.energy=en;if(val.ach)s.ach=val.ach;
+  rf.items.forEach(x=>x.url&&URL.revokeObjectURL(x.url));RF=null;closeModal();commit('Đã lưu báo cáo học tập'+(files.length?' kèm '+files.length+' file':''))}
+const repFiles=s=>(s.rep[PERIOD]||{}).files||[];
+function reportForm(s){const p0=s.rep[PERIOD]||{};if(RF&&RF.sid===s.id&&RF.keep)RF.keep=false;else{if(RF)RF.items.forEach(x=>x.url&&URL.revokeObjectURL(x.url));RF={sid:s.id,items:(p0.files||[]).map(m=>({meta:m})),d:null}}
+ const p=RF.d||p0,en=RF.d?RF.d.en:s.energy;return `<button class="ibtn x" data-act="close" aria-label="Đóng">${ic('x')}</button><h2>Báo cáo học tập ${PERIOD.replace('-','–')}</h2><p class="note">${esc(s.code)} · ${esc(s.name)} · ${gradeTxt(s.grade)}, ${esc(s.school)}</p>
  <form data-form="report" data-id="${s.id}" class="form"><label>Điểm trung bình HK1<input id="r-gpa" type="number" step="0.1" min="0" max="10" required value="${p.gpa??''}"></label><label>Hạnh kiểm<select id="r-cond">${opt(['Tốt','Khá','Trung bình'],p.cond)}</select></label>
  <label class="full">Thành tích nổi bật<input id="r-ach" type="text" value="${esc(p.ach)}" placeholder="VD: Giải Ba HSG cấp xã môn Toán"></label>
- <label>Ngày thăm / liên hệ<input id="r-date" type="date" value="${p.date||TODAY}"></label><label>Năng lượng tích cực (1–5)<select id="r-en">${opt([1,2,3,4,5].map(x=>[x,'★'.repeat(x)]),s.energy)}</select></label>
+ <label>Ngày thăm / liên hệ<input id="r-date" type="date" value="${p.date||TODAY}"></label><label>Năng lượng tích cực (1–5)<select id="r-en">${opt([1,2,3,4,5].map(x=>[x,'★'.repeat(x)]),en)}</select></label>
  <label class="full">Nhận xét của thành viên<textarea id="r-note">${esc(p.note)}</textarea></label>
+ <div class="full" style="display:grid;gap:10px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>Ảnh, file đính kèm</b><div class="note">Bảng điểm, giấy khen, ảnh thăm cháu… Chọn được nhiều file một lúc (ảnh, PDF, Word, Excel), mỗi file tối đa 10 MB.</div></div><button type="button" class="btn" data-act="rfPick">${ic('clip')}Chọn file</button></div><div id="rfBox">${rfList()}</div><p class="err" id="rfErr" role="alert" style="margin:0"></p></div>
  <div class="form-acts full"><button type="button" class="btn" data-act="close">Huỷ</button><button class="btn lime" type="submit">Lưu báo cáo</button></div></form>`}
 function evalForm(s){const cy=UI.cycle,e=s.evals[cy]||{},b=basisGpa(s,cy);const docDef=e.doc||(s.ngheoExp<TODAY?'Hết hạn':s.docs.ngheo?'Còn hiệu lực':'Chưa có');
  return `<button class="ibtn x" data-act="close" aria-label="Đóng">${ic('x')}</button><h2>Đánh giá gia hạn năm học ${cy.replace('-','–')}</h2><p class="note">${esc(s.code)} · ${esc(s.name)} · ${gradeTxt(s.grade)} · phụ trách ${esc(M(s.member).name)}</p>
@@ -1325,7 +1362,7 @@ const MV={
   const ks=byG(mKids()),has=s=>t==='rep'?s.rep[PERIOD]:s.evals[NEXT],yes=ks.filter(has),no=ks.filter(s=>!has(s)),good=yes.filter(s=>t==='rep'?s.rep[PERIOD].gpa>=8:s.evals[NEXT].rec!=='Dừng hỗ trợ'&&!s.evals[NEXT].rec.includes('điều kiện'));
   if(t==='ev')UI.cycle=NEXT;
   const gs=visGroups().length>1&&!UI.mg?`<div class="mhead" style="margin-top:22px"><h2 style="font-size:20px">Theo nhóm</h2></div>`+visGroups().map(g=>({g,k:ks.filter(s=>s.group===g.id)})).filter(x=>x.k.length).map(x=>({...x,n:x.k.filter(has).length})).sort((a,b)=>a.n/a.k.length-b.n/b.k.length).map(x=>`<div class="mc li" style="padding:16px 18px"><div class="mper"><div style="flex:1;min-width:0"><b>${esc(x.g.name)}</b><small>${x.n===x.k.length?'Đã đủ':'Còn thiếu '+(x.k.length-x.n)+' cháu'}</small></div><button class="mp s" data-act="mgSet" data-id="${esc(x.g.id)}">Xem</button></div><div class="mbar" style="margin-top:12px"><i style="width:${pc(x.n,x.k.length)}%"></i></div><div class="mlr"><span>Đã nộp</span><span>${x.n}/${x.k.length}</span></div></div>`).join(''):'';
-  const act=t==='rep'?'report':'eval',row=s=>{const h=has(s);return `<div class="mc li mper">${avt('s',s,'md')}<div><b>${esc(s.name)}</b><small>${gradeTxt(s.grade)}${h?(t==='rep'?' · ĐTB '+esc(h.gpa):' · '+esc(h.rec)):' · chưa có'}</small></div>${mRO()?'':`<button class="mp s ${h?'':'go'}" data-act="${act}" data-id="${s.id}">${h?'Sửa':t==='rep'?'Nhập':'Đánh giá'}</button>`}</div>`};
+  const act=t==='rep'?'report':'eval',row=s=>{const h=has(s);return `<div class="mc li mper">${avt('s',s,'md')}<div><b>${esc(s.name)}</b><small>${gradeTxt(s.grade)}${h?(t==='rep'?' · ĐTB '+esc(h.gpa)+(repFiles(s).length?' · '+repFiles(s).length+' file':''):' · '+esc(h.rec)):' · chưa có'}</small></div>${mRO()?'':`<button class="mp s ${h?'':'go'}" data-act="${act}" data-id="${s.id}">${h?'Sửa':t==='rep'?'Nhập':'Đánh giá'}</button>`}</div>`};
   return top+mSel()+`<div class="mc">${huge(pc(yes.length,ks.length),[{l:t==='rep'?'Từ 8,0 điểm':'Gia hạn',n:good.length,c:MCOL.pur},{l:t==='rep'?'Dưới 8,0':'Cần xem xét',n:yes.length-good.length,c:MCOL.org},{l:'Chưa có',n:no.length,c:MCOL.sand}],ks.length,t==='rep'?`cháu đã có báo cáo học kỳ I<br>hạn nộp ${dmy(ST().rep1)}`:'cháu đã được đánh giá gia hạn<br>năm học 2027–2028')}</div>${gs}<div class="mhead" style="margin-top:22px"><h2 style="font-size:20px">${gs?'Tất cả các cháu':'Danh sách'} (${ks.length})</h2></div>${no.concat(yes).slice(0,UI.mn||20).map(row).join('')}${ks.length>(UI.mn||20)?`<button class="mp" style="width:100%" data-act="mMore">Xem thêm (${ks.length-(UI.mn||20)})</button>`:''}`}},
 'm-them':{t:'Tiện ích',r(){const ro=mRO(),L=[['m-tb','Thông báo','bell'],!ro&&['them-chau','Thêm hồ sơ cháu','plus'],['ban-do','Bản đồ nhóm','map'],isAdmin()&&['cho-duyet','Duyệt hồ sơ','check'],['phieu-chi','Phiếu chi','coin'],['to-trinh','Tờ trình BM03','doc'],['don-de-nghi','Đơn BM04','pen'],['thanh-vien','Thành viên','users'],isAdmin()&&['nguoi-dung','Người dùng','shield'],isAdmin()&&['len-lop','Lên lớp','up'],isAdmin()&&['dm-khu-vuc','Danh mục nhóm','list'],isAdmin()&&['cai-dat','Cài đặt','gear']].filter(Boolean);
   return `<div class="mhead"><h2>Mọi công cụ<br>ở đây</h2></div><div class="mtools">${L.map(([h,l,i])=>`<a href="#${h}">${ic(i)}${l}</a>`).join('')}<button data-act="theme">${ic('moon')}Sáng / tối</button><button data-act="viewM" data-v="desk">${ic('grid')}Bản web đầy đủ</button></div>`}},
@@ -1338,7 +1375,7 @@ mqMob.addEventListener('change',()=>{if(DB&&!VIEWM)render()});
 
 /* ---------- vẽ ---------- */
 function render(){if(!DB)return;const mb=mob(),dc=document.documentElement.classList;if(dc.contains('mob')!==mb){dc.toggle('mob',mb);applyTheme()}drawNav();drawTop();const r=route();if(mb){$('#view').innerHTML='';drawMob();drawBell()}else try{$('#mob').innerHTML='';$('#view').innerHTML=VIEWS[r]()}catch(err){console.error(err);$('#view').innerHTML=`<div class="card"><b>Không hiển thị được trang này</b><p class="note">${esc(err&&err.message)}</p></div>`}document.title='Quỹ Trăng Xanh';if(MODAL)openModal(MODAL.t,MODAL.id,MODAL.x,true);if(DRAWER)openDrawer(DRAWER,true);if((mb?mroute():r)===(mb?'m-tb':'thong-bao'))openedNoti()}
-function openModal(t,id,x,keep){MODAL={t,id,x,back:keep&&MODAL?MODAL.back:undefined};const s=S(id);let h='',narrow=true;
+function openModal(t,id,x,keep){if(keep)keepDraft();MODAL={t,id,x,back:keep&&MODAL?MODAL.back:undefined};const s=S(id);let h='',narrow=true;
   if(t==='stu'){h=stuModal(s);narrow=false}else if(t==='report')h=reportForm(s);else if(t==='eval')h=evalForm(s);else if(t==='pay')h=payForm(s,x);else if(t==='transfer')h=transferForm(s);
   else if(t==='edit'){h=`<button class="ibtn x" data-act="close" aria-label="Đóng">${ic('x')}</button><h2>Sửa hồ sơ ${esc(s.code)}</h2>`+stuForm(s);narrow=false}
   else if(t==='tt'){h=ttDocModal(getProp(id));narrow=false}
@@ -1404,6 +1441,9 @@ document.addEventListener('click',e=>{
    case 'rf':UI.rf=el.dataset.v;UI.page.rd=0;render();break;
    case 'flt-alert':UI.F={q:'',g:'',st:'!'};break;
    case 'ttview':{const b=backOf();openModal('tt',id);MODAL.back=b;break}
+   case 'rfPick':$('#rfIn').value='';$('#rfIn').click();break;
+   case 'rfDel':{const x=RF.items.splice(+el.dataset.i,1)[0];if(x&&x.url)URL.revokeObjectURL(x.url);$('#rfErr').textContent='';rfDraw();break}
+   case 'repFiles':{const s=S(id);openModal('confirm','',`<button class="ibtn x" data-act="close" aria-label="Đóng">${ic('x')}</button><h2>File kèm báo cáo</h2><p class="note">${esc(s.code)} · ${esc(s.name)}</p><div class="acts">${repFiles(s).map(fchip).join('')}</div>`);break}
    case 'phPick':PHPICK={k:el.dataset.k,id};$('#phIn').value='';$('#phIn').click();break;
    case 'phDel':if(!id){NEWPH=null;paintPh()}else if((phObj(el.dataset.k,id)||{}).photo)putPhoto(el.dataset.k,id,null);else toast('Chưa có ảnh để gỡ');break;
    case 'ntNew':openModal('notice','');break;
@@ -1447,7 +1487,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('submit',e=>{
   const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();
   const t=f.dataset.form,s=S(f.dataset.id),v=i=>$(i).value.trim();
-  if(t==='report'){s.rep[PERIOD]={gpa:+v('#r-gpa'),cond:v('#r-cond'),ach:v('#r-ach'),note:v('#r-note'),date:v('#r-date'),by:ROLE==='admin'?s.member:ROLE};s.energy=+v('#r-en');if(v('#r-ach'))s.ach=v('#r-ach');closeModal();commit('Đã lưu báo cáo học tập')}
+  if(t==='report')saveReport(f,s.id);
   else if(t==='eval'){const ev={gpa:v('#e-gpa')===''?null:+v('#e-gpa'),basis:basisGpa(s,UI.cycle).t,cond:v('#e-cond'),doc:v('#e-doc'),circ:v('#e-circ'),energy:+v('#e-en'),rec:v('#e-rec'),amt:+v('#e-amt'),note:v('#e-note'),date:v('#e-date'),by:ROLE==='admin'?s.member:ROLE};ev.score=scoreOf(ev);s.evals[UI.cycle]=ev;closeModal();commit('Đã lưu đánh giá gia hạn')}
   else if(t==='pay'){const a=+v('#p-a');if(!(a>0)){toast('Nhập số tiền lớn hơn 0');return}const r=v('#p-r');s.pay.push({d:v('#p-d'),r,a,t:r==='R3'?'Thưởng thành tích':r==='DX'?'Hỗ trợ đột xuất':'Học bổng theo định mức',c:v('#p-c'),n:v('#p-n'),by:ROLE==='admin'?s.member:ROLE});closeModal();commit('Đã lưu phiếu chi '+money(a))}
   else if(t==='promote1'){const y=v('#u-year'),o={year:y,grade:+v('#u-grade'),cls:v('#u-cls'),school:v('#u-school'),gv:v('#u-gv'),gvPhone:v('#u-gvp')};s.classHist=s.classHist||[];const ex=s.classHist.find(c=>c.year===y);if(ex)Object.assign(ex,o);else s.classHist.push(o);s.classHist.sort((a,b)=>a.year.localeCompare(b.year));const cur=s.classHist[s.classHist.length-1];Object.assign(s,{grade:cur.grade,cls:cur.cls,school:cur.school,gv:cur.gv,gvPhone:cur.gvPhone});closeModal();commit('Đã cập nhật lớp và giáo viên chủ nhiệm')}
@@ -1505,6 +1545,7 @@ document.addEventListener('change',e=>{
   if(e.target.dataset.ug){$('#us-gall').checked=[...document.querySelectorAll('[data-ug]')].every(x=>x.checked)}
   if(id==='impIn'&&e.target.files[0]){impLoad(e.target.files[0])}
   if(id==='imp-st'){UI.impSt=e.target.value}
+  if(id==='rfIn'&&RF&&$('#rfBox'))rfAdd([...e.target.files]);
   if(id==='phIn'&&PHPICK&&e.target.files[0]){const P=PHPICK;PHPICK=null;shrink(e.target.files[0]).then(r=>{if(P.id)putPhoto(P.k,P.id,r);else{NEWPH=r;paintPh()}}).catch(x=>toast(x.message))}
   if(id==='mg'){UI.mg=e.target.value;UI.mn=0;render()}
   if(id==='n-all'&&e.target.checked)document.querySelectorAll('[data-ng]').forEach(x=>x.checked=false);
